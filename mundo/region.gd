@@ -1,6 +1,9 @@
 extends Node3D
 
 const MaterialTerreno = preload("res://mundo/terreno.gdshader")
+const Arbol = preload("res://mundo/arbol.gd")
+const Ciudad = preload("res://mundo/ciudad.gd")
+const Trazado = preload("res://mundo/trazado.gd")
 const Pino = preload("res://mundo/pino.gd")
 const Geo = preload("res://mundo/geografia.gd")
 
@@ -68,7 +71,14 @@ func construir(geo: Geo, clave: Vector2i, cambios: Dictionary, calidad: int) -> 
 		azul.roughness = 0.32
 		capa.material_override = azul
 		add_child(capa)
-	instanciar_pinos(ubicar_pinos(geo, centro, puntos, ancho, calidad))
+	var radio := Trazado.centro_lote(clave).length()
+	if radio < Trazado.RADIO + 70.0:
+		var ciudad := Ciudad.new()
+		add_child(ciudad)
+		ciudad.construir(clave, calidad)
+	if radio > Trazado.RADIO - 35.0:
+		instanciar_arboles(ubicar_pinos(geo, centro, puntos, ancho, calidad), Pino.obtener_malla(), "Pinos")
+		instanciar_arboles(ubicar_pinos(geo, centro, puntos, ancho, calidad, true), Arbol.obtener_malla(), "ArbolesFrondosos")
 
 # Interpola sobre los mismos triángulos que usa la malla y su colisión.
 func altura_en_malla(p: Vector2, puntos: Array[Vector3], ancho: int) -> float:
@@ -92,41 +102,48 @@ func suelo_para_pino(local: Vector2, h: float, radio: float, puntos: Array[Vecto
 			return false
 	return true
 
-func ubicar_pinos(geo: Geo, centro: Vector2, puntos: Array[Vector3], ancho: int, calidad: int) -> Array[Transform3D]:
+func ubicar_pinos(geo: Geo, centro: Vector2, puntos: Array[Vector3], ancho: int, calidad: int, frondosos := false) -> Array[Transform3D]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(centro) ^ geo.relieve.seed
 	var transformaciones: Array[Transform3D] = []
+	var ocupados: Array[Vector2] = []
 	for i in 11 + 7 * calidad:
 		var local := Vector2(rng.randf_range(3, Geo.LADO - 3), rng.randf_range(3, Geo.LADO - 3))
 		var p := centro + local
 		var h := altura_en_malla(local, puntos, ancho)
 		var alto := rng.randf_range(4.6, 7.9)
 		var azimut := rng.randf_range(0, TAU)
-		if p.length_squared() > Geo.RADIO * Geo.RADIO or h < 2.8 or h > 69.0:
+		if p.length_squared() > Geo.RADIO * Geo.RADIO or p.length_squared() < pow(Trazado.RADIO + 4.0, 2.0) or h < 2.8 or h > 69.0:
 			continue
-		if geo.bosque.get_noise_2d(p.x, p.y) < -0.045 or not suelo_para_pino(local, h, alto * 0.244, puntos, ancho):
+		var humedad := geo.bosque.get_noise_2d(p.x, p.y)
+		# Cada candidato pertenece a una sola especie, con la misma distribución determinista.
+		var hoja_ancha := humedad < 0.15 and h < 49.0
+		if humedad < -0.18 or not suelo_para_pino(local, h, alto * 0.244, puntos, ancho):
 			continue
 		var cerca := false
-		for otro in transformaciones:
-			if Vector2(otro.origin.x, otro.origin.z).distance_squared_to(local) < 9.0:
+		for otro in ocupados:
+			if otro.distance_squared_to(local) < 9.0:
 				cerca = true
 				break
-		if not cerca:
+		if cerca:
+			continue
+		ocupados.append(local)
+		if frondosos == hoja_ancha:
 			var orientacion := Basis(Vector3.UP, azimut).scaled(Vector3.ONE * alto)
 			transformaciones.append(Transform3D(orientacion, Vector3(local.x, h - 0.055, local.y)))
 	return transformaciones
 
-func instanciar_pinos(transformaciones: Array[Transform3D]) -> void:
+func instanciar_arboles(transformaciones: Array[Transform3D], malla: Mesh, nombre: String) -> void:
 	if transformaciones.is_empty():
 		return
 	var lote := MultiMesh.new()
 	lote.transform_format = MultiMesh.TRANSFORM_3D
-	lote.mesh = Pino.obtener_malla()
+	lote.mesh = malla
 	lote.instance_count = transformaciones.size()
 	for i in transformaciones.size():
 		lote.set_instance_transform(i, transformaciones[i])
 	var grupo := MultiMeshInstance3D.new()
-	grupo.name = "Pinos"
+	grupo.name = nombre
 	grupo.multimesh = lote
 	grupo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(grupo)

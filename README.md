@@ -4,13 +4,22 @@ Prototipo jugable del primer piso. Desarrollado por **ZASKAR** para exploración
 
 ## Instalar
 
-La prueba actual es **P.0.0.4**. Las versiones de prueba usan un prefijo de letras seguido de tres números, separados por puntos. Debian agrega un identificador de compilación para ordenar las actualizaciones y Android usa también un código entero interno.
+La prueba actual es **P.0.0.5**. Las versiones de prueba usan un prefijo de letras seguido de tres números, separados por puntos. Debian agrega un identificador de compilación para ordenar las actualizaciones y Android usa también un código entero interno.
 
 Descarga el artefacto correspondiente desde [GitHub Actions](https://github.com/arcanokuro-art/AOW/actions) y extrae el instalador del ZIP.
 
-- **Debian / Ubuntu, x86-64.** Instala con `sudo apt install ./AOW-P.0.0.4-Linux.deb` y abre **Ascension of Worlds** desde el menú. Para desinstalar, usa `sudo apt remove ascension-of-worlds`.
-- **Windows de 64 bits.** Extrae el ZIP y abre `AOW-P.0.0.4-Windows.exe`. El ejecutable es portátil.
-- **Android, ARM de 32 o 64 bits.** Abre `AOW-P.0.0.4-Android.apk` en el teléfono o tablet y autoriza la instalación desde la aplicación que abre el archivo. La firma de prueba se genera en cada ejecución de CI. Android puede exigir desinstalar una compilación anterior firmada con otra clave. Desinstalar borra la partida local.
+- **Debian / Ubuntu, x86-64.** Instala con `sudo apt install ./AOW-P.0.0.5-Linux.deb` y abre **Ascension of Worlds** desde el menú. Para desinstalar, usa `sudo apt remove ascension-of-worlds`.
+- **Windows de 64 bits.** Extrae el ZIP y abre `AOW-P.0.0.5-Windows.exe`. El ejecutable es portátil.
+- **Android, ARM de 32 o 64 bits.** Abre `AOW-P.0.0.5-Android.apk` en el teléfono o tablet y autoriza la instalación desde la aplicación que abre el archivo. La firma de prueba se genera en cada ejecución de CI. Android puede exigir desinstalar una compilación anterior firmada con otra clave. Desinstalar borra la partida local.
+
+
+## Ciudad de los Inicios
+
+Las partidas nuevas comienzan en la plaza central de una ciudad circular de 3 km de diámetro. Las cuatro avenidas principales comunican la plaza con las puertas Norte, Sur, Este y Oeste. La muralla rodea barrios con viviendas, jardines y faroles. La plaza tiene fuentes, bancos y puestos de mercado. Las fachadas y el mobiliario son parte del paisaje de esta prueba.
+
+Fuera de la ciudad hay llanuras, bosques mixtos, un río y un lago. El mar se extiende visualmente hasta el horizonte en el borde del primer piso. El área recorrible conserva el límite de 100 km de diámetro.
+
+Al abrir por primera vez un guardado anterior a la ciudad, si su posición cae en la nueva zona urbana el personaje se traslada a la plaza. Las modificaciones anteriores dentro de la zona quedan almacenadas y la capa de ciudad prevalece al mostrarse. La edición de terreno continúa disponible fuera de la ciudad.
 
 ## Jugar
 
@@ -36,10 +45,10 @@ mkdir -p dist
 godot --headless --editor --import --quit
 godot --headless --script res://pruebas/primer_piso.gd
 godot --headless --export-release Linux dist/ascension-of-worlds
-bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-P.0.0.4-Linux.deb 0+prueba.0+P.0.0.4
+bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-P.0.0.5-Linux.deb 0+prueba.0+P.0.0.5
 ```
 
-En GitHub Actions, **Compilar AOW** exporta el .deb, el APK y el ejecutable portátil de Windows. Para repetir localmente la exportación Android, configura el JDK, SDK y almacén de claves de prueba en Godot y ejecuta `godot --headless --export-debug Android dist/AOW-P.0.0.4-Android.apk`.
+En GitHub Actions, **Compilar AOW** exporta el .deb, el APK y el ejecutable portátil de Windows. Para repetir localmente la exportación Android, configura el JDK, SDK y almacén de claves de prueba en Godot y ejecuta `godot --headless --export-debug Android dist/AOW-P.0.0.5-Android.apk`.
 
 ## Guardado
 

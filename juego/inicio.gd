@@ -4,6 +4,7 @@ const DURACION_ARRANQUE := 5.0
 const DURACION_FUNDIDO := 0.5
 const LogoZaskar = preload("res://interfaz/recursos/zaskar.png")
 
+const Trazado = preload("res://mundo/trazado.gd")
 const Piso = preload("res://mundo/piso.gd")
 const Geo = preload("res://mundo/geografia.gd")
 const Jugador = preload("res://juego/jugador.gd")
@@ -151,7 +152,14 @@ func comenzar(datos: Dictionary) -> void:
 	piso.add_child(sol)
 	jugador = Jugador.new()
 	jugador.creativo = bool(datos.get("creativo", false))
-	var posicion: Vector3 = datos.get("posicion", Vector3(0, piso.geo.altura(Vector2.ZERO) + 2.5, 0))
+	var aparicion := Vector3(0, Trazado.COTA + Jugador.ALTURA / 2.0 + 0.10, 0)
+	var posicion: Vector3 = datos.get("posicion", aparicion)
+	var horizontal := Vector2(posicion.x, posicion.z)
+	if not datos.has("ciudad_inicios"):
+		if horizontal.length() <= Trazado.MARGEN:
+			posicion = aparicion
+		else:
+			posicion.y = maxf(posicion.y, piso.geo.altura(horizontal) + Jugador.ALTURA / 2.0 + 0.1)
 	piso.origen = piso.clave(Vector2(posicion.x, posicion.z)) * Geo.LADO
 	jugador.position = posicion - Vector3(piso.origen.x, 0, piso.origen.y)
 	piso.add_child(jugador)
@@ -210,14 +218,17 @@ func _physics_process(_delta: float) -> void:
 		jugador.position.x = p.x
 		jugador.position.z = p.y
 	if jugador.salud <= 0:
-		jugador.position = Vector3(-piso.origen.x, piso.geo.altura(Vector2.ZERO) + 3.0, -piso.origen.y)
+		jugador.position = Vector3(-piso.origen.x, Trazado.COTA + Jugador.ALTURA / 2.0 + 0.1, -piso.origen.y)
 		jugador.velocity = Vector3.ZERO
 		jugador.salud = 100
 	piso.actualizar(jugador)
 	if edicion_pendiente != 0.0:
 		editar(edicion_pendiente)
 		edicion_pendiente = 0.0
-	estado.text = "Primer piso · Creativo" if jugador.creativo else "Primer piso · Supervivencia · Salud %d" % jugador.salud
+	var lugar := "Ciudad de los Inicios" if p.length_squared() <= Trazado.RADIO * Trazado.RADIO else "Primer piso"
+	estado.text = lugar + (" · Creativo" if jugador.creativo else " · Supervivencia · Salud %d" % jugador.salud)
+	var alcance := float(piso.radio * Geo.LADO + 35)
+	jugador.camara.far = 14000.0 if piso.oceano.visible else alcance
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if jugador == null:
@@ -286,6 +297,7 @@ func guardar() -> bool:
 	var p := piso.absoluto(jugador.position)
 	return Datos.escribir(Datos.ARCHIVO, {
 		"semilla": piso.geo.relieve.seed,
+		"ciudad_inicios": true,
 		"posicion": Vector3(p.x, jugador.position.y, p.y),
 		"creativo": jugador.creativo,
 		"cambios": piso.cambios,

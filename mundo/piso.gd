@@ -1,5 +1,7 @@
 extends Node3D
 
+const Trazado = preload("res://mundo/trazado.gd")
+const AguaExterior = preload("res://mundo/oceano.gdshader")
 const Geo = preload("res://mundo/geografia.gd")
 const Region = preload("res://mundo/region.gd")
 
@@ -11,6 +13,27 @@ var pendientes: Array[Vector2i] = []
 var anterior := Vector2i(2147483647, 2147483647)
 var radio := 3
 var calidad := 1
+var oceano := MeshInstance3D.new()
+var agua := ShaderMaterial.new()
+
+func _ready() -> void:
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE * 36000.0
+	oceano.mesh = plano
+	agua.shader = AguaExterior
+	oceano.material_override = agua
+	oceano.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	oceano.position.y = -0.045
+	oceano.hide()
+	add_child(oceano)
+
+func actualizar_oceano(jugador: Node3D) -> void:
+	var cerca_de_costa := absoluto(jugador.position).length_squared() > 46800.0 * 46800.0
+	oceano.visible = cerca_de_costa
+	if cerca_de_costa:
+		oceano.position.x = jugador.position.x
+		oceano.position.z = jugador.position.z
+		agua.set_shader_parameter("origen", Vector2(origen))
 
 func absoluto(local: Vector3) -> Vector2:
 	return Vector2(local.x, local.z) + Vector2(origen)
@@ -40,6 +63,7 @@ func actualizar(jugador: Node3D) -> void:
 		jugador.reset_physics_interpolation()
 		for region in regiones:
 			regiones[region].position = posicion(region)
+	actualizar_oceano(jugador)
 	if k != anterior:
 		anterior = k
 		pendientes.clear()
@@ -74,7 +98,7 @@ func editar(impacto: Vector3, delta: float) -> bool:
 	for z in range(-1, 2):
 		for x in range(-1, 2):
 			var punto := centro + Vector2i(x, z) * Geo.PASO
-			if Vector2(punto).length() >= Geo.RADIO:
+			if Vector2(punto).length() >= Geo.RADIO or Vector2(punto).length() <= Trazado.MARGEN:
 				continue
 			var h := float(cambios.get(punto, geo.altura(Vector2(punto))))
 			cambios[punto] = clampf(h + delta, Geo.ROCA_MADRE, Geo.TECHO)

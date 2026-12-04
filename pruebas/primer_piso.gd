@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Escena = preload("res://juego/inicio.tscn")
+const Trazado = preload("res://mundo/trazado.gd")
 const Geo = preload("res://mundo/geografia.gd")
 const Datos = preload("res://juego/guardado.gd")
 
@@ -53,13 +54,37 @@ func probar() -> void:
 		await physics_frame
 	comprobar(jugador.is_on_floor(), "El personaje debe aterrizar sobre el terreno")
 	comprobar(piso.regiones.size() > 5, "Carga progresiva de regiones")
+	comprobar(piso.absoluto(jugador.position).length() < 0.1, "Primera aparición en el centro de la plaza")
+	comprobar(is_equal_approx(Trazado.RADIO * 2.0, 3000.0), "Diámetro de la Ciudad de los Inicios")
+	comprobar(piso.geo.altura(Vector2(1390, 0)) == Trazado.COTA, "La ciudad tiene terreno nivelado")
+	comprobar(absf(piso.geo.altura(Geo.PRADERA_OESTE) - piso.geo.altura(Geo.PRADERA_OESTE + Vector2(490, 0))) < 1.0, "La llanura occidental mantiene un desnivel menor de un metro")
+	comprobar(not piso.editar(Vector3(0, Trazado.COTA, 0), -3.0), "La plaza no se puede excavar")
+	for cardinal: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		var puerta := cardinal * Trazado.MURALLA
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				piso.cargar(piso.clave(puerta) + Vector2i(dx, dz))
+	await physics_frame
+	await physics_frame
+	for cardinal: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		var p := Vector3(cardinal.x, 0, cardinal.y) * Trazado.MURALLA + Vector3.UP * (Trazado.COTA + 1.7)
+		var paso := Vector3(cardinal.x, 0, cardinal.y) * 13.0
+		var lado := paso.normalized().cross(Vector3.UP) * 32.0
+		var espacio: PhysicsDirectSpaceState3D = jugador.get_world_3d().direct_space_state
+		comprobar(espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p - paso, p + paso)).is_empty(), "Paso abierto por la puerta cardinal")
+		comprobar(not espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p + lado - paso, p + lado + paso)).is_empty(), "La muralla tiene colisión fuera de la puerta")
 	var avatar = jugador.avatar
 	avatar.animar(0.10, Vector3.FORWARD * 5.2, false, true)
 	comprobar(absf(avatar.piernas[0].rotation.x) > 0.1, "La zancada mueve las piernas")
 	comprobar(is_equal_approx(avatar.piernas[0].rotation.x, -avatar.piernas[1].rotation.x), "Los pies alternan la zancada")
 	avatar.animar(0.20, Vector3.FORWARD * 9.0, true, true)
 	comprobar(avatar.carrera > 0.9 and avatar.torso.rotation.x < -0.1, "Al correr cambia la postura")
+	jugador.position = Vector3(-1920, 400, -740)
+	piso.actualizar(jugador)
+	for i in 25:
+		await physics_frame
 	var arboles := 0
+	var frondosos := 0
 	for clave: Vector2i in piso.regiones:
 		var region = piso.regiones[clave]
 		var centro := Vector2(clave * Geo.LADO)
@@ -69,7 +94,9 @@ func probar() -> void:
 			for x in ancho:
 				var local := Vector2(x, z) * Geo.PASO
 				puntos.append(Vector3(local.x, piso.geo.altura(centro + local), local.y))
-		for ejemplar: Transform3D in region.ubicar_pinos(piso.geo, centro, puntos, ancho, piso.calidad):
+		var hojas: Array[Transform3D] = region.ubicar_pinos(piso.geo, centro, puntos, ancho, piso.calidad, true)
+		frondosos += hojas.size()
+		for ejemplar: Transform3D in region.ubicar_pinos(piso.geo, centro, puntos, ancho, piso.calidad) + hojas:
 			var base: Vector3 = region.to_global(ejemplar.origin)
 			var rayo := PhysicsRayQueryParameters3D.create(base + Vector3.UP, base - Vector3.UP)
 			rayo.exclude = [jugador.get_rid()]
@@ -77,17 +104,23 @@ func probar() -> void:
 			comprobar(ejemplar.basis.y.length() >= 4.59, "Un pino adulto supera la altura del jugador")
 			comprobar(not suelo.is_empty() and absf(suelo.position.y - base.y) < 0.10, "La base del tronco coincide con la superficie visible")
 			arboles += 1
-	comprobar(arboles > 0, "La semilla de prueba genera pinos")
-	var original: float = piso.geo.altura(Vector2.ZERO)
-	comprobar(piso.editar(Vector3(0, original, 0), -3.0), "Edición superficial")
-	comprobar(float(piso.cambios[Vector2i.ZERO]) == original - 3.0, "La edición cambia la elevación")
-	comprobar(not piso.editar(Vector3(0, Geo.ROCA_MADRE, 0), -3.0), "Rechazo de edición a nivel de roca madre")
+	comprobar(arboles > frondosos and frondosos > 0, "La semilla genera pinos y árboles de hoja ancha")
+	var punto_editado: Vector2i = piso.origen + Vector2i(12, 12)
+	var original: float = piso.geo.altura(Vector2(punto_editado))
+	comprobar(piso.editar(Vector3(12, original, 12), -3.0), "Edición superficial fuera de la ciudad")
+	comprobar(float(piso.cambios[punto_editado]) == original - 3.0, "La edición cambia la elevación")
+	comprobar(not piso.editar(Vector3(12, Geo.ROCA_MADRE, 12), -3.0), "Rechazo de edición a nivel de roca madre")
 	var ruta := "user://aow-prueba-automatizada.dat"
 	comprobar(Datos.escribir(ruta, {"semilla": 812, "cambios": piso.cambios}), "Escritura del archivo")
 	comprobar(Datos.leer(ruta).get("cambios") == piso.cambios, "Recuperación de las modificaciones")
 	DirAccess.remove_absolute(ruta)
 	DirAccess.remove_absolute(ruta + ".anterior")
-	jugador.position = Vector3(1250, 400, 1300)
+	var costa := Vector2(49880, 0)
+	jugador.position = Vector3(costa.x - piso.origen.x, 8, costa.y - piso.origen.y)
+	piso.actualizar(jugador)
+	comprobar(piso.oceano.visible, "La capa de mar exterior se activa junto a la costa")
+	var destino := Vector2(1250, 1300)
+	jugador.position = Vector3(destino.x - piso.origen.x, 400, destino.y - piso.origen.y)
 	piso.actualizar(jugador)
 	comprobar(piso.absoluto(jugador.position) == Vector2(1250, 1300), "El origen flotante conserva las coordenadas absolutas")
 	comprobar(not piso.regiones.has(Vector2i.ZERO), "Descarga de regiones lejanas")
