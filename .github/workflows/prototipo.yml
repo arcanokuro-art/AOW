@@ -46,7 +46,15 @@ jobs:
         if: matrix.plataforma == 'Android'
         shell: bash
         run: |
-          sdkmanager --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.1'
+          ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-cli.zip"
+          unzip -q "$RUNNER_TEMP/android-cli.zip" -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          administrador="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (set +o pipefail; yes | "$administrador" --sdk_root="$ANDROID_HOME" --licenses)
+          "$administrador" --sdk_root="$ANDROID_HOME" --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.1'
           firma="$RUNNER_TEMP/aow-prueba.keystore"
           keytool -genkeypair -storetype JKS -keystore "$firma" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=AOW Prueba, O=ZASKAR, C=MX'
           mkdir -p "$HOME/.config/godot"
@@ -78,7 +86,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose dist/AOW-Prueba-Android.apk
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump permissions dist/AOW-Prueba-Android.apk > /tmp/permisos-aow
           cat /tmp/permisos-aow
-          if rg -q 'android.permission.INTERNET' /tmp/permisos-aow; then exit 1; fi
+          if grep -Fq 'android.permission.INTERNET' /tmp/permisos-aow; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: AOW-Prueba-${{ matrix.plataforma }}
