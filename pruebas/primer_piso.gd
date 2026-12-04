@@ -16,15 +16,22 @@ func comprobar(condicion: bool, descripcion: String) -> void:
 
 func probar() -> void:
 	var inicio = Escena.instantiate()
+	var inicio_ms := Time.get_ticks_msec()
 	root.add_child(inicio)
 	comprobar(inicio.panel.color == Color.BLACK and inicio.banda == null, "Inicio con logotipo sobre negro")
-	var espera := create_timer(4.0)
+	var logo: TextureRect = inicio.panel.get_child(0)
+	await create_timer(1.0).timeout
+	comprobar(logo.size.x > 100 and logo.size.y > 100, "El logotipo ocupa un área visible")
+	comprobar(logo.texture != null and is_equal_approx(logo.modulate.a, 1.0), "El logotipo cargado se vuelve visible")
+	comprobar((logo.position + logo.size / 2.0).is_equal_approx(inicio.panel.size / 2.0), "El logotipo queda centrado")
+	var espera := create_timer(6.0)
 	while inicio.banda == null and espera.time_left > 0.0:
 		await process_frame
 	if inicio.banda == null:
 		push_error("El menú debe aparecer después del logotipo")
 		quit(1)
 		return
+	comprobar(Time.get_ticks_msec() - inicio_ms >= 4900, "El arranque dura cinco segundos")
 	comprobar(inicio.banda.get_child(2).text == "Iniciar prueba", "Menú principal en español")
 	var version := str(ProjectSettings.get_setting("application/config/version"))
 	comprobar(not version.is_empty() and inicio.banda.get_child(1).text.ends_with(version), "Versión de prueba visible en el menú")

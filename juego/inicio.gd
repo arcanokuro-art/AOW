@@ -1,5 +1,7 @@
 extends Node
 
+const DURACION_ARRANQUE := 5.0
+const DURACION_FUNDIDO := 0.5
 const LogoZaskar = preload("res://interfaz/recursos/zaskar.png")
 
 const Piso = preload("res://mundo/piso.gd")
@@ -41,14 +43,14 @@ func mostrar_arranque() -> void:
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.modulate.a = 0.0
 	fondo.add_child(logo)
-	logo.set_anchor(SIDE_LEFT, 0.19)
-	logo.set_anchor(SIDE_RIGHT, 0.81)
-	logo.set_anchor(SIDE_BOTTOM, 1.0)
+	logo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	logo.set_anchor(SIDE_LEFT, 0.19, true)
+	logo.set_anchor(SIDE_RIGHT, 0.81, true)
 	await get_tree().process_frame
 	var animacion := create_tween().set_trans(Tween.TRANS_SINE)
-	animacion.tween_property(logo, "modulate:a", 1.0, 0.5)
-	animacion.tween_interval(2.0)
-	animacion.tween_property(logo, "modulate:a", 0.0, 0.5)
+	animacion.tween_property(logo, "modulate:a", 1.0, DURACION_FUNDIDO)
+	animacion.tween_interval(DURACION_ARRANQUE - 2.0 * DURACION_FUNDIDO)
+	animacion.tween_property(logo, "modulate:a", 0.0, DURACION_FUNDIDO)
 	animacion.tween_callback(menu)
 
 func limpiar() -> void:
