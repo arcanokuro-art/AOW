@@ -65,9 +65,13 @@ func _physics_process(delta: float) -> void:
 	var baja := tocar_bajar or Input.is_physical_key_pressed(KEY_CTRL)
 	if creativo and salta and not baja:
 		volando = true
-	var rapidez := (34.0 if corre else 14.0) if volando else (9.0 if corre else 5.2)
-	velocity.x = direccion.x * rapidez
-	velocity.z = direccion.z * rapidez
+	var rapidez := (34.0 if corre else 14.0) if volando else (4.65 if corre else 1.65)
+	var marcha := Vector2(velocity.x, velocity.z)
+	var objetivo := Vector2(direccion.x, direccion.z) * rapidez
+	var aceleracion := 28.0 if objetivo.is_zero_approx() else 22.0
+	marcha = objetivo if volando else marcha.move_toward(objetivo, aceleracion * delta)
+	velocity.x = marcha.x
+	velocity.z = marcha.y
 	if volando:
 		velocity.y = (float(salta) - float(baja)) * rapidez
 	elif is_on_floor():
@@ -94,7 +98,10 @@ func apoyar_avatar() -> void:
 	if not is_on_floor() or volando:
 		return
 	var ajuste := -INF
-	for bota in avatar.botas:
+	for i in avatar.botas.size():
+		if not avatar.apoyados[i]:
+			continue
+		var bota := avatar.botas[i]
 		# Se corrige el punto de la suela que más penetraría la superficie.
 		for profundidad: float in [-0.18, 0.06]:
 			var suela := bota.to_global(Vector3(0, 0, profundidad))

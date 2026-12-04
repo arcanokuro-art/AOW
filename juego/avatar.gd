@@ -1,12 +1,15 @@
 extends Node3D
 
-const LADOS := 10
-const DUNAS := Color("bb8b55")
-const MAR := Color("324955")
-const MANGA := Color("425b66")
+const LADOS := 16
+const MUSLO := 0.398
+const PANTORRILLA := 0.46
+const CADERA := MUSLO + PANTORRILLA
+const DUNAS := Color("c79859")
+const MAR := Color("254d50")
+const MANGA := Color("355b61")
 const CUERO := Color("4d3532")
-const PANTALON := Color("2d3748")
-const PIEL := Color("ca9575")
+const PANTALON := Color("303743")
+const PIEL := Color("c98d73")
 const PELO := Color("29242d")
 
 var torso := Node3D.new()
@@ -18,24 +21,30 @@ var botas: Array[Node3D] = []
 var fase := 0.0
 var intensidad := 0.0
 var carrera := 0.0
+var apoyados: Array[bool] = [true, true]
 
 func _ready() -> void:
 	add_child(torso)
 	# Las secciones se solapan en codos y rodillas para que la ropa conserve su silueta al moverse.
 	prenda(torso, Vector3.ZERO, [
-		Vector3(0.80, 0.144, 0.090), Vector3(0.85, 0.179, 0.108), Vector3(1.015, 0.151, 0.091),
-		Vector3(1.17, 0.191, 0.108), Vector3(1.275, 0.198, 0.096), Vector3(1.33, 0.079, 0.065),
+		Vector3(0.765, 0.168, 0.119), Vector3(0.845, 0.162, 0.107), Vector3(1.015, 0.140, 0.091),
+		Vector3(1.17, 0.173, 0.103), Vector3(1.265, 0.168, 0.085), Vector3(1.33, 0.076, 0.065),
 	], MAR)
 	prenda(torso, Vector3.ZERO, [
-		Vector3(0.963, 0.160, 0.101), Vector3(1.001, 0.160, 0.102), Vector3(1.015, 0.152, 0.095),
+		Vector3(0.965, 0.149, 0.102), Vector3(0.997, 0.149, 0.102), Vector3(1.014, 0.144, 0.096),
 	], CUERO)
+	var bufanda := Color("a74647")
 	prenda(torso, Vector3(0, 0, -0.012), [
-		Vector3(1.285, 0.067, 0.061), Vector3(1.36, 0.069, 0.060),
-		Vector3(1.404, 0.051, 0.052),
-	], DUNAS)
+		Vector3(1.271, 0.097, 0.104), Vector3(1.31, 0.085, 0.082),
+		Vector3(1.347, 0.066, 0.066), Vector3(1.375, 0.053, 0.052),
+	], bufanda)
+	prenda(torso, Vector3(-0.055, 0, -0.097), [
+		Vector3(1.147, 0.021, 0.020), Vector3(1.211, 0.037, 0.026),
+		Vector3(1.306, 0.037, 0.032),
+	], bufanda)
 	detalle(torso, Vector3(0.020, 1.00, -0.107), Vector3(0.067, 0.047, 0.020), DUNAS)
 	detalle(torso, Vector3(0.012, 1.15, -0.113), Vector3(0.022, 0.28, 0.016), DUNAS).rotation.z = -0.51
-	detalle(torso, Vector3(-0.031, 1.135, 0.115), Vector3(0.20, 0.31, 0.112), CUERO)
+	detalle(torso, Vector3(-0.031, 1.132, 0.122), Vector3(0.19, 0.27, 0.095), CUERO)
 	detalle(torso, Vector3(-0.031, 1.22, 0.177), Vector3(0.205, 0.10, 0.023), DUNAS)
 	detalle(torso, Vector3(0.153, 0.91, 0.032), Vector3(0.12, 0.15, 0.13), CUERO)
 	cabeza()
@@ -51,8 +60,18 @@ func cabeza() -> void:
 		Vector3(1.546, 0.102, 0.077), Vector3(1.613, 0.107, 0.088), Vector3(1.664, 0.073, 0.067),
 		Vector3(1.70, 0.019, 0.026),
 	], PELO)
-	detalle(torso, Vector3(-0.045, 1.594, -0.084), Vector3(0.096, 0.083, 0.038), PELO).rotation.z = -0.52
-	detalle(torso, Vector3(0.061, 1.613, -0.079), Vector3(0.072, 0.063, 0.045), PELO).rotation.z = 0.62
+	var flequillo := articulacion(torso, Vector3(-0.037, 1.593, -0.064))
+	flequillo.rotation.z = -0.61
+	prenda(flequillo, Vector3.ZERO, [
+		Vector3(-0.075, 0.008, 0.007), Vector3(-0.046, 0.025, 0.022),
+		Vector3(0.018, 0.041, 0.029), Vector3(0.047, 0.027, 0.021),
+	], PELO)
+	var mechon := articulacion(torso, Vector3(0.057, 1.603, -0.058))
+	mechon.rotation.z = 0.41
+	prenda(mechon, Vector3.ZERO, [
+		Vector3(-0.061, 0.007, 0.009), Vector3(-0.028, 0.026, 0.025),
+		Vector3(0.034, 0.037, 0.027), Vector3(0.052, 0.023, 0.017),
+	], PELO)
 	for lado: float in [-1.0, 1.0]:
 		detalle(torso, Vector3(lado * 0.095, 1.484, -0.014), Vector3(0.023, 0.056, 0.036), PIEL)
 		var ojo := detalle(torso, Vector3(lado * 0.037, 1.522, -0.095), Vector3(0.026, 0.015, 0.012), Color("eee1ca"))
@@ -62,7 +81,7 @@ func cabeza() -> void:
 	detalle(torso, Vector3(0, 1.453, -0.085), Vector3(0.032, 0.006, 0.011), Color("875b54"))
 
 func extremidades(lado: float) -> void:
-	var brazo := articulacion(torso, Vector3(lado * 0.183, 1.268, 0))
+	var brazo := articulacion(torso, Vector3(lado * 0.159, 1.246, 0))
 	brazos.append(brazo)
 	brazo.rotation.z = lado * 0.10
 	prenda(brazo, Vector3.ZERO, [
@@ -82,19 +101,19 @@ func extremidades(lado: float) -> void:
 	prenda(codo, Vector3.ZERO, [
 		Vector3(-0.233, 0.039, 0.041), Vector3(-0.19, 0.043, 0.043),
 	], CUERO)
-	var pierna := articulacion(self, Vector3(lado * 0.086, 0.858, 0))
+	var pierna := articulacion(self, Vector3(lado * 0.086, CADERA, 0))
 	piernas.append(pierna)
 	prenda(pierna, Vector3.ZERO, [
 		Vector3(-0.425, 0.056, 0.053), Vector3(-0.34, 0.063, 0.064),
 		Vector3(-0.17, 0.076, 0.082), Vector3(0.022, 0.079, 0.082),
 	], PANTALON)
-	var rodilla := articulacion(pierna, Vector3(0, -0.398, 0))
+	var rodilla := articulacion(pierna, Vector3(0, -MUSLO, 0))
 	rodillas.append(rodilla)
 	prenda(rodilla, Vector3.ZERO, [
 		Vector3(-0.310, 0.048, 0.052), Vector3(-0.18, 0.059, 0.063),
 		Vector3(-0.09, 0.065, 0.063), Vector3(0.033, 0.056, 0.055),
 	], PANTALON)
-	var bota := articulacion(rodilla, Vector3(0, -0.46, 0))
+	var bota := articulacion(rodilla, Vector3(0, -PANTORRILLA, 0))
 	botas.append(bota)
 	prenda(bota, Vector3.ZERO, [
 		Vector3(0.032, 0.062, 0.064), Vector3(0.095, 0.057, 0.058),
@@ -164,19 +183,51 @@ func punto_seccion(seccion: Vector3, lado: int) -> Vector3:
 
 func animar(delta: float, movimiento: Vector3, corre: bool, en_suelo: bool) -> void:
 	var rapidez := Vector2(movimiento.x, movimiento.z).length()
-	var objetivo := clampf(rapidez / 1.5, 0.0, 1.0) if en_suelo else 0.0
-	intensidad = move_toward(intensidad, objetivo, delta * 8.0)
-	carrera = move_toward(carrera, float(corre and rapidez > 1.5 and en_suelo), delta * 6.0)
-	if rapidez > 0.1 and en_suelo:
-		fase = fposmod(fase + delta * lerpf(11.0, 16.0, carrera), TAU)
-	var paso := sin(fase) * intensidad
-	torso.position.y = -absf(cos(fase)) * intensidad * lerpf(0.023, 0.036, carrera)
-	torso.rotation.x = -0.18 * carrera
-	torso.rotation.y = paso * 0.085
+	var objetivo := clampf(rapidez / 0.9, 0.0, 1.0) if en_suelo else 0.0
+	intensidad = move_toward(intensidad, objetivo, delta * 6.0)
+	carrera = move_toward(carrera, float(corre and rapidez > 0.9 and en_suelo), delta * 3.0)
+	var longitud := lerpf(1.36, 2.36, carrera)
+	var contacto := lerpf(0.62, 0.46, carrera)
+	if rapidez > 0.08 and en_suelo:
+		fase = fposmod(fase + delta * rapidez / longitud, 1.0)
+	var objetivos: Array[Vector2] = []
+	var altura_cadera := CADERA - 0.016 * intensidad
 	for i in 2:
-		var alterno := paso if i == 0 else -paso
-		piernas[i].rotation.x = alterno * lerpf(0.55, 0.82, carrera)
-		rodillas[i].rotation.x = -maxf(0.0, -alterno) * lerpf(0.57, 1.08, carrera)
-		botas[i].rotation.x = -(piernas[i].rotation.x + rodillas[i].rotation.x) * 0.87
-		brazos[i].rotation.x = -alterno * lerpf(0.52, 0.9, carrera)
-		codos[i].rotation.x = -0.10 - intensidad * lerpf(0.25, 0.95, carrera)
+		var paso := fposmod(fase + float(i) * 0.5, 1.0)
+		apoyados[i] = intensidad < 0.025 or paso < contacto
+		var pie := trayectoria(paso, contacto, longitud) * intensidad
+		objetivos.append(pie)
+		var alcance := CADERA - 0.004 * intensidad
+		altura_cadera = minf(altura_cadera, pie.y + sqrt(maxf(0.0, alcance * alcance - pie.x * pie.x)))
+	torso.position.y = altura_cadera - CADERA
+	torso.rotation.x = -0.052 * intensidad - 0.16 * carrera
+	var contragiro := sin(fase * TAU) * intensidad
+	torso.rotation.y = contragiro * 0.095
+	torso.rotation.z = -contragiro * 0.036
+	var balanceo := clampf(objetivos[0].x / (longitud * contacto * 0.5), -1.0, 1.0)
+	for i in 2:
+		articular_pierna(i, objetivos[i], altura_cadera)
+		var alterno := balanceo if i == 0 else -balanceo
+		brazos[i].rotation.x = alterno * lerpf(0.31, 0.67, carrera)
+		codos[i].rotation.x = -0.13 - intensidad * lerpf(0.22, 0.92, carrera)
+
+# En apoyo, el pie retrocede a la velocidad del cuerpo y se queda en el mismo punto del mundo.
+func trayectoria(paso: float, contacto: float, longitud: float) -> Vector2:
+	var extremo := longitud * contacto * 0.5
+	if paso <= contacto:
+		return Vector2(-extremo + longitud * paso, 0.0)
+	var t := (paso - contacto) / (1.0 - contacto)
+	var curva := t * t * (3.0 - 2.0 * t)
+	var tangente := longitud * (1.0 - contacto) * t * (1.0 - t) * (1.0 - 2.0 * t)
+	var elevacion := pow(sin(t * PI), 2.0) * lerpf(0.12, 0.27, carrera)
+	return Vector2(lerpf(extremo, -extremo, curva) + tangente, elevacion)
+
+func articular_pierna(i: int, pie: Vector2, altura_cadera: float) -> void:
+	var vertical := altura_cadera - pie.y
+	var d := clampf(Vector2(pie.x, vertical).length(), 0.1, CADERA)
+	var muslo := acos(clampf((MUSLO * MUSLO + d * d - PANTORRILLA * PANTORRILLA) / (2.0 * MUSLO * d), -1.0, 1.0))
+	var rodilla := acos(clampf((d * d - MUSLO * MUSLO - PANTORRILLA * PANTORRILLA) / (2.0 * MUSLO * PANTORRILLA), -1.0, 1.0))
+	piernas[i].position.y = altura_cadera
+	piernas[i].rotation.x = atan2(-pie.x, vertical) + muslo
+	rodillas[i].rotation.x = -rodilla
+	botas[i].rotation.x = rodilla - piernas[i].rotation.x

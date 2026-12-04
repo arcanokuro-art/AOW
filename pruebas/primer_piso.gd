@@ -75,11 +75,18 @@ func probar() -> void:
 		comprobar(not espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p + lado - paso, p + lado + paso)).is_empty(), "La muralla tiene colisión fuera de la puerta")
 	await probar_teclado_y_apoyo(jugador)
 	var avatar = jugador.avatar
-	avatar.animar(0.10, Vector3.FORWARD * 5.2, false, true)
-	comprobar(absf(avatar.piernas[0].rotation.x) > 0.1, "La zancada mueve las piernas")
-	comprobar(is_equal_approx(avatar.piernas[0].rotation.x, -avatar.piernas[1].rotation.x), "Los pies alternan la zancada")
-	avatar.animar(0.20, Vector3.FORWARD * 9.0, true, true)
-	comprobar(avatar.carrera > 0.9 and avatar.torso.rotation.x < -0.1, "Al correr cambia la postura")
+	avatar.fase = 0.24
+	avatar.intensidad = 1.0
+	avatar.carrera = 0.0
+	avatar.animar(0.0, Vector3.FORWARD * 1.65, false, true)
+	var suela_previa: Vector3 = avatar.to_local(avatar.botas[0].global_position)
+	comprobar(avatar.apoyados[0] and not avatar.apoyados[1], "Un pie carga el peso mientras el otro avanza")
+	avatar.animar(0.05, Vector3.FORWARD * 1.65, false, true)
+	var suela_nueva: Vector3 = avatar.to_local(avatar.botas[0].global_position)
+	comprobar(absf(suela_nueva.z - suela_previa.z - 0.05 * 1.65) < 0.012, "El pie de apoyo compensa el desplazamiento del cuerpo")
+	comprobar(absf(suela_nueva.y) < 0.012, "La suela de apoyo queda a la altura del suelo")
+	avatar.animar(0.35, Vector3.FORWARD * 4.65, true, true)
+	comprobar(avatar.carrera > 0.9 and avatar.torso.rotation.x < -0.14, "Al correr cambia la postura")
 	jugador.position = Vector3(-1920, 400, -740)
 	piso.actualizar(jugador)
 	for i in 25:
@@ -152,7 +159,7 @@ func probar_teclado_y_apoyo(jugador: CharacterBody3D) -> void:
 		var antes := jugador.position
 		Input.parse_input_event(flecha)
 		Input.flush_buffered_events()
-		for i in 6:
+		for i in 12:
 			await physics_frame
 		var direccion := Vector3.ZERO
 		match tecla:
@@ -165,6 +172,8 @@ func probar_teclado_y_apoyo(jugador: CharacterBody3D) -> void:
 		soltar.pressed = false
 		Input.parse_input_event(soltar)
 		Input.flush_buffered_events()
+		for i in 5:
+			await physics_frame
 	jugador.set("tocar_salto", true)
 	for i in 10:
 		await physics_frame
