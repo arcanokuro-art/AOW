@@ -279,7 +279,7 @@ func pausa() -> void:
 	boton("Configuración", configuracion)
 	boton("Regresar al menú", salir_mundo)
 	if not movil:
-		etiqueta("WASD · Espacio · Mayús · Esc · V: cambiar vista", 16)
+		etiqueta("WASD o flechas · Espacio · Mayús · Esc · V: cambiar vista", 16)
 		if jugador.creativo:
 			etiqueta("Volar: Espacio/Ctrl · Editar: clic izq./der.", 16)
 

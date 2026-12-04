@@ -13,6 +13,7 @@ var avatar := Avatar.new()
 var tercera_persona := false
 var camara := Camera3D.new()
 var creativo := false
+var volando := false
 var salud := 100
 var sensibilidad := 0.0024
 var tocar_movimiento := Vector2.ZERO
@@ -57,19 +58,17 @@ func cambiar_vista() -> void:
 	avatar.visible = tercera_persona
 
 func _physics_process(delta: float) -> void:
-	var ejes := tocar_movimiento
-	if not OS.has_feature("android"):
-		ejes += Vector2(
-			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
-			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	var ejes := tocar_movimiento + Input.get_vector("mover_izquierda", "mover_derecha", "mover_adelante", "mover_atras")
 	var direccion := basis * Vector3(ejes.x, 0, ejes.y).limit_length()
 	var corre := tocar_correr or Input.is_physical_key_pressed(KEY_SHIFT)
 	var salta := tocar_salto or Input.is_physical_key_pressed(KEY_SPACE)
 	var baja := tocar_bajar or Input.is_physical_key_pressed(KEY_CTRL)
-	var rapidez := (34.0 if corre else 14.0) if creativo else (9.0 if corre else 5.2)
+	if creativo and salta and not baja:
+		volando = true
+	var rapidez := (34.0 if corre else 14.0) if volando else (9.0 if corre else 5.2)
 	velocity.x = direccion.x * rapidez
 	velocity.z = direccion.z * rapidez
-	if creativo:
+	if volando:
 		velocity.y = (float(salta) - float(baja)) * rapidez
 	elif is_on_floor():
 		velocity.y = 6.6 if salta else -0.1
@@ -77,17 +76,32 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 19.6 * delta
 	var caida := velocity.y
 	move_and_slide()
+	if is_on_floor() and baja:
+		volando = false
 	if tercera_persona:
 		var avance := get_real_velocity()
 		if Vector2(avance.x, avance.z).length_squared() > 0.15:
 			var rumbo := basis.inverse() * avance
 			avatar.rotation.y = lerp_angle(avatar.rotation.y, atan2(-rumbo.x, -rumbo.z), minf(delta * 12.0, 1.0))
-		var en_suelo := is_on_floor()
-		if creativo and not en_suelo and not salta and not baja and avance.length_squared() > 0.15:
-			var suelo := PhysicsRayQueryParameters3D.create(global_position, global_position - Vector3.UP * (ALTURA / 2.0 + 0.35))
-			suelo.exclude = [get_rid()]
-			en_suelo = not get_world_3d().direct_space_state.intersect_ray(suelo).is_empty()
-		avatar.animar(delta, avance, corre, en_suelo)
+		avatar.animar(delta, avance, corre, is_on_floor() and not volando)
+		apoyar_avatar()
 	position.y = clampf(position.y, Geo.ROCA_MADRE + ALTURA / 2.0 + 0.01, Geo.TECHO - ALTURA / 2.0 - 0.01)
 	if not creativo and is_on_floor() and caida < -14:
 		salud = maxi(0, salud - ceili((-caida - 14) * 4))
+
+func apoyar_avatar() -> void:
+	avatar.position.y = -ALTURA / 2.0
+	if not is_on_floor() or volando:
+		return
+	var ajuste := -INF
+	for bota in avatar.botas:
+		# Se corrige el punto de la suela que más penetraría la superficie.
+		for profundidad: float in [-0.18, 0.06]:
+			var suela := bota.to_global(Vector3(0, 0, profundidad))
+			var muestra := PhysicsRayQueryParameters3D.create(suela + Vector3.UP * 0.47, suela - Vector3.UP * 0.4)
+			muestra.exclude = [get_rid()]
+			var superficie := get_world_3d().direct_space_state.intersect_ray(muestra)
+			if not superficie.is_empty():
+				ajuste = maxf(ajuste, superficie.position.y - suela.y)
+	if is_finite(ajuste):
+		avatar.position.y += clampf(ajuste, -0.24, 0.24)

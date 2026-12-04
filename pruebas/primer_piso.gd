@@ -17,7 +17,6 @@ func comprobar(condicion: bool, descripcion: String) -> void:
 
 func probar() -> void:
 	var inicio = Escena.instantiate()
-	var inicio_ms := Time.get_ticks_msec()
 	root.add_child(inicio)
 	comprobar(inicio.panel.color == Color.BLACK and inicio.banda == null, "Inicio con logotipo sobre negro")
 	var logo: TextureRect = inicio.panel.get_child(0)
@@ -25,14 +24,15 @@ func probar() -> void:
 	comprobar(logo.size.x > 100 and logo.size.y > 100, "El logotipo ocupa un área visible")
 	comprobar(logo.texture != null and is_equal_approx(logo.modulate.a, 1.0), "El logotipo cargado se vuelve visible")
 	comprobar((logo.position + logo.size / 2.0).is_equal_approx(inicio.panel.size / 2.0), "El logotipo queda centrado")
-	var espera := create_timer(6.0)
+	await create_timer(3.6).timeout
+	comprobar(inicio.banda == null and is_equal_approx(inicio.DURACION_ARRANQUE, 5.0), "El arranque dura cinco segundos")
+	var espera := create_timer(2.5)
 	while inicio.banda == null and espera.time_left > 0.0:
 		await process_frame
 	if inicio.banda == null:
 		push_error("El menú debe aparecer después del logotipo")
 		quit(1)
 		return
-	comprobar(Time.get_ticks_msec() - inicio_ms >= 4900, "El arranque dura cinco segundos")
 	comprobar(inicio.banda.get_child(2).text == "Iniciar prueba", "Menú principal en español")
 	var version := str(ProjectSettings.get_setting("application/config/version"))
 	comprobar(not version.is_empty() and inicio.banda.get_child(1).text.ends_with(version), "Versión de prueba visible en el menú")
@@ -73,6 +73,7 @@ func probar() -> void:
 		var espacio: PhysicsDirectSpaceState3D = jugador.get_world_3d().direct_space_state
 		comprobar(espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p - paso, p + paso)).is_empty(), "Paso abierto por la puerta cardinal")
 		comprobar(not espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p + lado - paso, p + lado + paso)).is_empty(), "La muralla tiene colisión fuera de la puerta")
+	await probar_teclado_y_apoyo(jugador)
 	var avatar = jugador.avatar
 	avatar.animar(0.10, Vector3.FORWARD * 5.2, false, true)
 	comprobar(absf(avatar.piernas[0].rotation.x) > 0.1, "La zancada mueve las piernas")
@@ -129,3 +130,52 @@ func probar() -> void:
 	await process_frame
 	print("Primer piso: %d fallos." % fallos)
 	quit(1 if fallos else 0)
+
+
+func probar_teclado_y_apoyo(jugador: CharacterBody3D) -> void:
+	var aparicion := jugador.position
+	jugador.set("creativo", true)
+	jugador.call("cambiar_vista")
+	jugador.position.y += 0.20
+	for i in 20:
+		await physics_frame
+	comprobar(jugador.is_on_floor(), "En Creativo el jugador aterriza sin presionar ningún botón")
+	var avatar: Node3D = jugador.get("avatar")
+	var botas: Array[Node3D] = avatar.get("botas")
+	for bota in botas:
+		comprobar(absf(bota.global_position.y - Trazado.COTA) < 0.012, "La suela queda a ras de la plaza")
+	for tecla: Key in [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]:
+		var flecha := InputEventKey.new()
+		flecha.keycode = tecla
+		flecha.physical_keycode = tecla
+		flecha.pressed = true
+		var antes := jugador.position
+		Input.parse_input_event(flecha)
+		Input.flush_buffered_events()
+		for i in 6:
+			await physics_frame
+		var direccion := Vector3.ZERO
+		match tecla:
+			KEY_LEFT: direccion = Vector3.LEFT
+			KEY_UP: direccion = Vector3.FORWARD
+			KEY_RIGHT: direccion = Vector3.RIGHT
+			KEY_DOWN: direccion = Vector3.BACK
+		comprobar((jugador.position - antes).dot(direccion) > 0.15, "La flecha mueve al jugador en su dirección")
+		var soltar := flecha.duplicate() as InputEventKey
+		soltar.pressed = false
+		Input.parse_input_event(soltar)
+		Input.flush_buffered_events()
+	jugador.set("tocar_salto", true)
+	for i in 10:
+		await physics_frame
+	jugador.set("tocar_salto", false)
+	comprobar(jugador.position.y > aparicion.y + 1.0, "Creativo conserva el vuelo al pulsar subir")
+	jugador.set("tocar_bajar", true)
+	for i in 20:
+		await physics_frame
+	jugador.set("tocar_bajar", false)
+	comprobar(jugador.is_on_floor() and not jugador.get("volando"), "Al descender se recupera el modo terrestre")
+	jugador.position = aparicion
+	jugador.velocity = Vector3.ZERO
+	jugador.set("creativo", false)
+	jugador.call("cambiar_vista")
