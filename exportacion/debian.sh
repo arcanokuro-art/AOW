@@ -2,13 +2,17 @@
 set -euo pipefail
 ejecutable=${1:?Indica el ejecutable exportado}
 salida=${2:?Indica la ruta del paquete}
+version=${3:-0}
+if ! dpkg --validate-version "$version"; then
+    exit 1
+fi
 raiz=$(mktemp -d)
 trap 'rm -rf "$raiz"' EXIT
 install -Dm755 "$ejecutable" "$raiz/usr/games/ascension-of-worlds"
 install -d "$raiz/DEBIAN" "$raiz/usr/share/applications"
-cat > "$raiz/DEBIAN/control" <<'CONTROL'
+cat > "$raiz/DEBIAN/control" <<CONTROL
 Package: ascension-of-worlds
-Version: 0
+Version: $version
 Architecture: amd64
 Maintainer: ZASKAR
 Section: games

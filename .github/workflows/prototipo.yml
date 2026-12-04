@@ -81,7 +81,11 @@ jobs:
         if: matrix.plataforma == 'Linux'
         run: |
           godot --headless --export-release Linux dist/ascension-of-worlds
-          bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-Prueba-Linux.deb
+          version="0+prueba.$GITHUB_RUN_NUMBER"
+          bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-Prueba-Linux.deb "$version"
+          version_empaquetada=$(dpkg-deb --field dist/AOW-Prueba-Linux.deb Version)
+          test "$version_empaquetada" = "$version"
+          dpkg --compare-versions "$version_empaquetada" gt 0
           dpkg-deb -x dist/AOW-Prueba-Linux.deb /tmp/aow-instalado
           /tmp/aow-instalado/usr/games/ascension-of-worlds --headless --quit-after 240
       - name: Exportar y verificar el APK
