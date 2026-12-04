@@ -28,24 +28,24 @@ def material(nombre, color, metal=0.0):
     return result
 
 
-lienzo = material("Gabardina azul petróleo", "254f79")
-tela = material("Pliegues azul pizarra", "3c6d98")
-bordes = material("Forro índigo", "15273a")
-pantalon = material("Pantalón carbón", "263349")
+lienzo = material("Gabardina azul petróleo", "305d88")
+tela = material("Pliegues azul pizarra", "4b7ba2")
+bordes = material("Forro índigo", "1b2b49")
+pantalon = material("Pantalón carbón", "354461")
 cuero = material("Cuero curtido", "583e36")
 cuero_luz = material("Cuero claro", "90634a")
 metal = material("Bronce envejecido", "bd9052", 0.23)
-bufanda = material("Pañuelo bermellón", "b43a4f")
+bufanda = material("Pañuelo bermellón", "ae354b")
 bufanda_sombra = material("Pliegues del pañuelo", "7d3042")
-piel = material("Piel", "f2ba9d")
+piel = material("Piel", "eab699")
 piel_sombra = material("Rubor", "cb8278")
 cabello = material("Pelo negro azulado", "1b2438")
 mecha = material("Lustre azul del cabello", "273950")
 ojo = material("Marfil de los ojos", "eee0ce")
-iris = material("Iris pardo", "235059")
+iris = material("Iris pardo", "365960")
 linea = material("Pestañas y cejas", "222130")
 luz = material("Reflejo", "fff7e7")
-iris_luz = material("Reflejo turquesa del iris", "4f948d")
+iris_luz = material("Reflejo turquesa del iris", "659c92")
 linea_boca = material("Línea cálida de la boca", "9b5257")
 
 
@@ -89,8 +89,8 @@ def volumen(nombre, padre, secciones, acabado, lados=24, forma=1.0):
     return malla(nombre, padre, vertices, caras, acabado)
 
 
-def bulbo(nombre, padre, pos, escala, acabado):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12)
+def bulbo(nombre, padre, pos, escala, acabado, segmentos=20, anillos=12):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segmentos, ring_count=anillos)
     obj = bpy.context.object
     obj.name = nombre
     obj.parent = padre
@@ -123,7 +123,8 @@ def trazo(nombre, padre, puntos, grosor, acabado):
     curva = bpy.data.curves.new(nombre, "CURVE")
     curva.dimensions = "3D"
     curva.bevel_depth = grosor
-    curva.bevel_resolution = 2
+    curva.bevel_resolution = 1
+    curva.resolution_u = 6
     spline = curva.splines.new("BEZIER")
     spline.bezier_points.add(len(puntos) - 1)
     for vertice, punto in zip(spline.bezier_points, puntos):
@@ -175,49 +176,103 @@ def mechon(nombre, padre, puntos, acabado):
     return malla(nombre, padre, vertices, caras, acabado)
 
 
+# Silueta de explorador: chaqueta corta, faldones partidos y capas ligeras.
 torso = ancla("Torso")
-volumen("Gabardina entallada", torso, [
-    (.765, 0, -.019, .157, .093), (.790, 0, -.014, .169, .104),
-    (.860, 0, -.010, .166, .107), (.958, 0, 0, .148, .094),
-    (1.035, 0, 0, .143, .096), (1.142, 0, .003, .172, .109),
-    (1.202, 0, .004, .183, .103), (1.249, 0, -.003, .170, .087),
-    (1.284, 0, -.006, .121, .068), (1.319, 0, -.006, .068, .048),
-], lienzo, lados=32, forma=.96)
-volumen("Cinto", torso, [(1.009, 0, 0, .151, .101), (1.056, 0, 0, .151, .103)], cuero, forma=.74)
-placa("Hebilla", torso, (-.013, .109, 1.032), (.070, .025, .052), metal, .007)
-placa("Centro de la hebilla", torso, (-.013, .123, 1.032), (.043, .006, .028), cuero)
+volumen("Chaqueta", torso, [
+    (.927,0,-.004,.145,.095),(.990,0,0,.141,.094),
+    (1.059,0,0,.139,.095),(1.125,0,.001,.160,.108),
+    (1.184,0,.001,.177,.106),(1.222,0,-.004,.177,.092),
+    (1.254,0,-.006,.144,.079),(1.275,0,-.008,.095,.063),
+    (1.303,0,-.007,.060,.050),
+],lienzo,lados=36,forma=1.0)
+
+def faldon(lado):
+    vertices=[]
+    n=17
+    filas = [(.780,.166,.106,.25),(.816,.163,.111,.19),(.877,.156,.113,.142),
+             (.940,.149,.106,.109),(.997,.144,.099,.094),(1.020,.142,.095,.088)]
+    for j,(z,rx,ry,abertura) in enumerate(filas):
+        for i in range(n):
+            t = i/(n-1)
+            a = abertura + t*(math.pi-2*abertura)
+            corte = .035*(abs(2*t-1)**2)*(1-j/(len(filas)-1))**2
+            vertices.append((lado*math.sin(a)*rx,math.cos(a)*ry-.002,z+corte))
+    caras = []
+    for j in range(len(filas)-1):
+        for i in range(n-1):
+            a = j*n+i
+            f = (a,a+1,a+n+1,a+n)
+            caras.append(f if lado == -1 else tuple(reversed(f)))
+    obj = malla("Faldón abierto",torso,vertices,caras,lienzo)
+    obj.data.materials.append(bordes)
+    solid = obj.modifiers.new("Forro de la chaqueta","SOLIDIFY")
+    solid.thickness = .007
+    solid.material_offset = 1
+    solid.material_offset_rim = 1
+    trazo("Vivo del borde",torso,[(x*1.009,y*1.014,z+.006) for x,y,z in vertices[:n:2]],
+          .0036,tela)
+    trazo("Terminación del faldón",torso,[(x*1.016,y*1.018,z) for x,y,z in vertices[::n]],
+          .0031,tela)
+faldon(-1)
+faldon(1)
+
+volumen("Cinto arqueado", torso, [(1.014,0,0,.144,.102),(1.024,0,0,.148,.104),
+          (1.061,0,0,.147,.104),(1.067,0,0,.143,.101)], cuero, forma=.98)
+placa("Hebilla", torso, (.026,.110,1.042), (.057,.016,.039), metal, .008)
+placa("Centro de la hebilla", torso, (.026,.120,1.042), (.034,.006,.019), cuero,.005)
 for lado in [-1, 1]:
-    trazo("Costura de faldón", torso, [(lado*.098,.077,.795),(lado*.112,.075,.862),(lado*.110,.068,.927),(lado*.115,.065,.999)], .0042, tela)
-    placa("Bolsa de cuero", torso, (lado*.13,-.06,.974), (.085,.098,.125), cuero, .014)
-    placa("Cierre de bolsa", torso, (lado*.13,-.113,.99), (.087,.03,.035), cuero_luz)
-trazo("Solapa", torso, [(-.060,.089,1.273),(-.032,.115,1.19),(.019,.116,1.153),(.035,.104,1.064)], .013, tela)
-for z in [1.083, 1.126, 1.172]:
-    bulbo("Broche", torso, (.037,.119,z), (.007,.003,.007), metal)
-volumen("Pañuelo de cuello", torso, [
-    (1.267,0,.009,.085,.073),(1.299,0,.01,.09,.079),(1.335,0,.009,.073,.064),(1.374,0,.006,.056,.058)
-], bufanda, forma=.83)
-mechon("Caída del pañuelo", torso, [
-    (-.05,.098,1.314,.039,.015),(-.06,.115,1.252,.033,.013),(-.085,.109,1.197,.029,.008),
-    (-.083,.111,1.168,.003,.004)
-], bufanda_sombra)
-bulbo("Morral", torso, (.009,-.126,1.126), (.104,.077,.15), cuero)
-mechon("Punta larga detrás del pañuelo", torso, [
-    (.020,-.046,1.337,.037,.013),(.064,-.090,1.282,.041,.014),
-    (.108,-.155,1.196,.039,.011),(.137,-.193,1.137,.032,.010),
-    (.157,-.222,1.112,.002,.003)
-],bufanda)
-mechon("Segunda punta del pañuelo", torso, [
-    (.006,-.057,1.322,.025,.011),(-.029,-.118,1.252,.031,.013),
-    (-.068,-.177,1.215,.020,.009),(-.094,-.194,1.191,.002,.001)
+    trazo("Costura de talle",torso,[(lado*.128,.064,1.064),(lado*.116,.077,1.098),
+                                   (lado*.125,.080,1.155)],.0027,tela)
+    bulbo("Bolsa de viaje",torso,(lado*.108,-.094,.987),(.047,.037,.069),cuero)
+    placa("Tapa del bolsillo",torso,(lado*.112,-.123,1.009),(.077,.020,.043),cuero_luz,.010)
+
+trazo("Borde de solapa",torso,[(-.095,.059,1.245),(-.076,.092,1.214),
+            (-.040,.109,1.181),(-.019,.105,1.145),(-.014,.097,1.080)],.0076,tela)
+trazo("Remate de solapa",torso,[(.043,.084,1.243),(.048,.100,1.196),(.021,.108,1.164)],.0046,bordes)
+for z in [1.114,1.155,1.196]:
+    bulbo("Broche de latón",torso,(-.011,.112,z),(.006,.004,.006),metal)
+
+volumen("Bufanda enrollada",torso, [
+    (1.267,0,-.003,.059,.058),(1.279,0,.001,.072,.069),(1.301,0,.000,.073,.070),
+    (1.316,0,.000,.068,.066),(1.328,0,.001,.062,.060),(1.337,0,.001,.053,.054)
+],bufanda,lados=32,forma=1.0)
+trazo("Pliegue de bufanda",torso,[(-.061,.025,1.298),(-.040,.063,1.303),
+       (0,.071,1.315),(.036,.054,1.325)],.0056,bufanda_sombra)
+bulbo("Nudo lateral",torso,(.051,.043,1.290),(.031,.033,.025),bufanda)
+mechon("Pañuelo frontal",torso,[
+    (.044,.056,1.295,.026,.010),(.053,.082,1.261,.026,.010),
+    (.046,.101,1.213,.022,.008),(.030,.104,1.184,.004,.002)
 ],bufanda_sombra)
-placa("Tapa de morral", torso, (.009,-.186,1.2), (.188,.042,.108), cuero_luz, .021)
-trazo("Correa diagonal", torso, [(.128,.074,1.253),(.073,.116,1.178),(-.012,.118,1.097),(-.091,.098,1.03)], .015, cuero_luz)
+mechon("Cola diagonal de la bufanda",torso,[
+    (.047,-.023,1.308,.022,.007),(.064,-.082,1.280,.032,.007),
+    (.094,-.132,1.218,.035,.008),(.128,-.160,1.147,.034,.008),
+    (.169,-.177,1.087,.025,.006),(.195,-.190,1.065,.001,.001)
+],bufanda)
+mechon("Doble cola de tela",torso,[
+    (.031,-.025,1.304,.019,.006),(.017,-.079,1.263,.026,.007),
+    (-.004,-.132,1.210,.024,.006),(-.034,-.169,1.154,.019,.005),
+    (-.059,-.183,1.135,.001,.001)
+],bufanda_sombra)
+
+volumen("Mochila de viaje",torso,[
+    (.972,-.014,-.120,.055,.039),(1.013,-.009,-.137,.079,.050),
+    (1.096,-.007,-.135,.086,.062),(1.158,-.004,-.115,.074,.049),
+    (1.191,0,-.110,.054,.038)
+],cuero,lados=28,forma=.75)
+placa("Solapa de la mochila",torso,(-.008,-.173,1.129),(.155,.036,.093),cuero_luz,.016)
+for x in [-.048,.034]:
+    trazo("Cincho de mochila",torso,[(x,-.170,1.160),(x,-.197,1.128),(x,-.191,1.072)],.008,cuero)
+    bulbo("Remache de mochila",torso,(x,-.201,1.103),(.006,.004,.006),metal)
+for lado in [-1, 1]:
+    trazo("Tirante",torso,[(lado*.085,-.091,1.170),(lado*.086,-.054,1.251),
+          (lado*.081,.017,1.264),(lado*.095,.081,1.219),(lado*.105,.089,1.149)],
+          .010,cuero)
 
 # Cara original del juego: mentón definido, frente amplia y ojos dibujados
 # sobre la curvatura real de la cara, no esferas salientes.
 perfil = [
-    (1.347,0,.027,.016,.022),(1.363,0,.032,.040,.035),
-    (1.385,0,.026,.065,.047),(1.412,0,.014,.087,.062),
+    (1.347,0,.023,.014,.024),(1.363,0,.026,.034,.038),
+    (1.385,0,.022,.059,.051),(1.412,0,.014,.081,.065),
     (1.449,0,.009,.102,.074),(1.484,0,.005,.109,.082),
     (1.520,0,.000,.112,.087),(1.555,0,-.004,.108,.088),
     (1.590,0,-.008,.098,.083),(1.619,0,-.012,.081,.068),
@@ -265,19 +320,19 @@ for lado in [-1, 1]:
         return [(lado*x,z) for x,z in puntos]
     bulbo("Oreja",torso,(lado*.105,.004,1.456),(.017,.022,.032),piel)
     bulbo("Pliegue de oreja",torso,(lado*.113,.023,1.457),(.009,.0035,.016),piel_sombra)
-    contorno = espejo([(.014,1.480),(.024,1.495),(.042,1.503),(.059,1.505),
-                       (.075,1.502),(.086,1.497),(.079,1.482),(.065,1.473),
-                       (.045,1.469),(.028,1.472)])
+    contorno = espejo([(.015,1.480),(.025,1.492),(.044,1.498),(.062,1.503),
+                       (.076,1.503),(.087,1.501),(.080,1.484),(.066,1.476),
+                       (.046,1.472),(.028,1.474)])
     parche("Blanco almendrado",contorno,(lado*.047,1.487),ojo,.0024)
-    disco("Iris exterior",lado*.048,1.487,.0145,.017,iris,.0039)
-    disco("Color del iris",lado*.048,1.483,.0116,.0128,iris_luz,.0048)
-    disco("Pupila",lado*.047,1.490,.0061,.0108,linea,.0063)
-    disco("Reflejo principal",lado*.044,1.495,.004,.0045,luz,.008)
-    disco("Reflejo secundario",lado*.054,1.479,.002,.0022,luz,.008)
-    linea_cara("Pestaña superior",espejo([(.014,1.481),(.024,1.495),(.042,1.503),
-               (.062,1.505),(.078,1.501),(.087,1.496)]),.0033,linea,.005)
-    linea_cara("Pestaña exterior",espejo([(.085,1.496),(.092,1.501)]),.0029,linea,.004)
-    linea_cara("Párpado inferior",espejo([(.033,1.470),(.052,1.469),(.070,1.477)]),.0015,piel_sombra)
+    disco("Iris exterior",lado*.048,1.487,.0132,.0141,iris,.0039)
+    disco("Color del iris",lado*.048,1.483,.0108,.0105,iris_luz,.0048)
+    disco("Pupila",lado*.047,1.489,.0055,.0094,linea,.0063)
+    disco("Reflejo principal",lado*.044,1.493,.0036,.0038,luz,.008)
+    disco("Reflejo secundario",lado*.054,1.480,.0017,.0018,luz,.008)
+    linea_cara("Pestaña superior",espejo([(.015,1.480),(.025,1.492),(.044,1.498),
+               (.062,1.503),(.078,1.503),(.089,1.501)]),.0033,linea,.005)
+    linea_cara("Pestaña exterior",espejo([(.086,1.501),(.091,1.504)]),.0029,linea,.004)
+    linea_cara("Párpado inferior",espejo([(.033,1.473),(.052,1.472),(.070,1.479)]),.0015,piel_sombra)
     frente_ceja = espejo([(.017,1.518),(.033,1.524),(.056,1.531),(.078,1.528),
                           (.074,1.523),(.052,1.522),(.026,1.514)])
     parche("Ceja afilada",frente_ceja,(lado*.044,1.522),cabello,.0035)
@@ -285,7 +340,7 @@ for lado in [-1, 1]:
 mechon("Nariz",torso,[(0,.083,1.481,.006,.0035),(0,.088,1.449,.010,.007),
        (0,.083,1.442,.008,.0045)],piel)
 linea_cara("Sombra de nariz",[(.002,1.440),(.010,1.442)],.0019,piel_sombra,.006)
-linea_cara("Boca", [(-.027,1.411),(-.010,1.410),(.009,1.410),(.023,1.413)],.0018,linea_boca)
+linea_cara("Boca", [(-.022,1.410),(-.008,1.409),(.010,1.409),(.024,1.414)],.0018,linea_boca)
 linea_cara("Labio inferior",[(-.014,1.401),(0,1.399),(.012,1.402)],.0015,piel_sombra)
 
 # Gorro de pelo con nacimiento alto al frente y nuca baja, sin atravesar la cara.
@@ -297,7 +352,7 @@ def casco_cabello():
         for j in range(n):
             a = j * math.tau / n
             c,s = math.cos(a),math.sin(a)
-            z_borde = 1.484 + .102 * max(0,s) ** .68 + .010 * c * max(0,s)
+            z_borde = 1.477 + .120 * max(0,s) ** .73 + .011 * c * max(0,s)
             arco = math.pi * t / 2
             vertices.append((.123*c*math.cos(arco) - .009*t,
                              -.010 + .104*s*math.cos(arco), z_borde+(1.704-z_borde)*math.sin(arco)))
@@ -324,6 +379,9 @@ for puntos, acabado in [
     ([(.079,-.041,1.632,.025,.016),(.109,-.054,1.597,.022,.014),(.128,-.078,1.574,.012,.008),(.151,-.091,1.567,.001,.001)],cabello),
     ([(-.073,-.057,1.618,.027,.017),(-.097,-.066,1.564,.024,.014),(-.121,-.081,1.531,.016,.010),(-.143,-.087,1.526,.001,.001)],cabello),
     ([(.007,.012,1.692,.009,.008),(-.030,.050,1.685,.018,.010),(-.069,.079,1.652,.013,.009),(-.094,.073,1.624,.001,.001)],mecha),
+    ([(-.053,-.077,1.570,.025,.016),(-.061,-.107,1.532,.028,.013),(-.064,-.111,1.484,.018,.008),(-.080,-.087,1.454,.001,.001)],cabello),
+    ([(.015,-.090,1.574,.034,.015),(.006,-.115,1.521,.033,.010),(.015,-.115,1.479,.022,.009),(.039,-.093,1.456,.001,.001)],cabello),
+    ([(.056,-.077,1.554,.023,.014),(.071,-.101,1.514,.023,.012),(.082,-.091,1.470,.017,.007),(.103,-.068,1.460,.001,.001)],cabello),
 ]:
     mechon("Cabello en capas",torso,puntos,acabado)
 
@@ -331,13 +389,18 @@ for lado, inicial in [(-1, "I"), (1, "D")]:
     brazo = ancla("Brazo_" + inicial, torso, (lado*.166,0,1.251))
     volumen("Manga superior", brazo, [(-.288,0,0,.022,.023),(-.265,0,0,.043,.042),(-.224,0,0,.045,.045),
             (-.151,0,0,.050,.050),(-.066,lado*.007,0,.063,.061),
-            (-.024,lado*.005,-.002,.061,.055),(.012,0,-.009,.049,.046),(.033,0,-.010,.022,.025)], tela, forma=.83)
+            (-.024,lado*.004,-.003,.059,.053),(.004,-lado*.008,-.009,.055,.045),(.029,-lado*.013,-.011,.038,.036),(.045,-lado*.017,-.012,.012,.015)], lienzo, lados=28, forma=1.0)
     codo = ancla("Codo_" + inicial, brazo, (0,0,-.257))
     volumen("Manga inferior", codo, [(-.211,0,0,.035,.035),(-.157,0,0,.040,.040),
-            (-.095,0,0,.043,.043),(-.026,0,0,.044,.043),(.014,0,0,.043,.042),(.038,0,0,.022,.024)], tela)
+            (-.095,0,0,.043,.043),(-.026,0,0,.044,.043),(.014,0,0,.043,.042),(.038,0,0,.022,.024)], lienzo)
+    trazo("Costura de puño",codo,[(-.025,.032,-.165),(0,.043,-.169),(.025,.033,-.169)],.004,tela)
     volumen("Brazal", codo, [(-.229,0,0,.042,.044),(-.181,0,0,.042,.045),(-.16,0,0,.047,.046)], cuero)
-    bulbo("Mano", codo, (0,.006,-.266), (.030,.026,.052), piel)
-    bulbo("Pulgar", codo, (-lado*.023,.022,-.245), (.014,.017,.033), piel)
+    bulbo("Guante sin dedos",codo,(0,.005,-.250),(.030,.025,.034),cuero)
+    for n_dedo in range(4):
+        x=-.019+n_dedo*.012
+        largo=[.017,.022,.020,.016][n_dedo]
+        bulbo("Dedo visible",codo,(x,.007,-.275),(.008,.012,largo),piel,segmentos=12,anillos=8)
+    bulbo("Pulgar",codo,(-lado*.026,.016,-.250),(.011,.013,.023),piel)
 
     pierna = ancla("Pierna_" + inicial, None, (lado*.090,0,.858))
     volumen("Muslo", pierna, [(-.453,0,0,.024,.025),(-.419,0,0,.049,.047),(-.378,0,0,.051,.052),
@@ -347,7 +410,7 @@ for lado, inicial in [(-1, "I"), (1, "D")]:
             (-.130,0,-.008,.055,.061),(-.060,0,0,.055,.056),(.008,0,0,.050,.051),(.047,0,0,.027,.027)], pantalon)
     bota = ancla("Bota_" + inicial, rodilla, (0,0,-.460))
     volumen("Piel de bota", bota, [(0,0,.046,.061,.118),(.020,0,.048,.066,.123),
-            (.060,0,.052,.064,.114),(.100,0,.029,.055,.083),
+            (.054,0,.053,.060,.107),(.079,0,.043,.054,.087),(.100,0,.029,.052,.074),
             (.135,0,-.001,.049,.055),(.234,0,0,.057,.059)], cuero, forma=.76)
     volumen("Suela", bota, [(0,0,.046,.062,.118),(.025,0,.048,.068,.126)], bordes, forma=.77)
     volumen("Doblez de bota", bota, [(.205,0,0,.060,.058),(.229,0,0,.062,.060),(.242,0,0,.058,.057)], cuero_luz)

@@ -1,6 +1,7 @@
 extends Node3D
 
 const Modelo = preload("res://arte/aventurero.glb")
+const Tinta = preload("res://juego/avatar_tinta.gdshader")
 const MUSLO := 0.398
 const PANTORRILLA := 0.46
 const CADERA := MUSLO + PANTORRILLA
@@ -19,6 +20,7 @@ var apoyados: Array[bool] = [true, true]
 func _ready() -> void:
 	var modelo := Modelo.instantiate()
 	add_child(modelo)
+	aplicar_tinta(modelo, {})
 	torso = modelo.get_node("Torso")
 	for inicial: String in ["I", "D"]:
 		var brazo := torso.get_node("Brazo_" + inicial) as Node3D
@@ -31,6 +33,26 @@ func _ready() -> void:
 		piernas.append(pierna)
 		rodillas.append(rodilla)
 		botas.append(bota)
+
+# Solo cambia el material del avatar. No altera mallas, articulaciones ni el mundo.
+func aplicar_tinta(nodo: Node, cache: Dictionary[Material, ShaderMaterial]) -> void:
+	if nodo is MeshInstance3D and nodo.mesh != null:
+		for superficie in nodo.mesh.get_surface_count():
+			var base := nodo.mesh.surface_get_material(superficie) as StandardMaterial3D
+			if base == null or base.albedo_texture != null:
+				continue
+			if not cache.has(base):
+				var tinta := ShaderMaterial.new()
+				tinta.shader = Tinta
+				tinta.set_shader_parameter("color_base", base.albedo_color)
+				var nombre := base.resource_name.to_lower()
+				tinta.set_shader_parameter("piel", "piel" in nombre or "rubor" in nombre)
+				tinta.set_shader_parameter("detalle_rostro",
+					"iris" in nombre or "ojo" in nombre or "reflejo" in nombre)
+				cache[base] = tinta
+			nodo.set_surface_override_material(superficie, cache[base])
+	for hijo in nodo.get_children():
+		aplicar_tinta(hijo, cache)
 
 func animar(delta: float, movimiento: Vector3, corre: bool, en_suelo: bool) -> void:
 	var rapidez := Vector2(movimiento.x, movimiento.z).length()
