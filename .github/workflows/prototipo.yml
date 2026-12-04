@@ -1,0 +1,115 @@
+name: Compilar AOW
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ["prototipo/primer-piso", main]
+permissions:
+  contents: read
+concurrency:
+  group: aow-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - plataforma: Linux
+            plantilla: linux_release.x86_64
+            extension: deb
+          - plataforma: Android
+            plantilla: android_debug.apk
+            extension: apk
+          - plataforma: Windows
+            plantilla: windows_release_x86_64.exe
+            extension: exe
+    env:
+      GODOT: 4.5.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer versión de prueba
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
+          [[ "$version" =~ ^[A-Z]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "AOW_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Preparar Godot y sus plantillas
+        shell: bash
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable"
+          curl -fsSL --retry 3 "$base/Godot_v${GODOT}-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          curl -fsSL --retry 3 "$base/Godot_v${GODOT}-stable_export_templates.tpz" -o /tmp/plantillas.tpz
+          unzip -q /tmp/godot.zip -d /tmp/motor
+          mv "/tmp/motor/Godot_v${GODOT}-stable_linux.x86_64" /tmp/motor/godot
+          echo /tmp/motor >> "$GITHUB_PATH"
+          destino="$HOME/.local/share/godot/export_templates/${GODOT}.stable"
+          mkdir -p "$destino"
+          unzip -oj /tmp/plantillas.tpz "templates/${{ matrix.plantilla }}" -d "$destino"
+          mkdir -p dist
+      - uses: actions/setup-java@v4
+        if: matrix.plataforma == 'Android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar SDK y firma de prueba
+        if: matrix.plataforma == 'Android'
+        shell: bash
+        run: |
+          ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-cli.zip"
+          unzip -q "$RUNNER_TEMP/android-cli.zip" -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          administrador="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (set +o pipefail; yes | "$administrador" --sdk_root="$ANDROID_HOME" --licenses)
+          "$administrador" --sdk_root="$ANDROID_HOME" --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.1'
+          firma="$RUNNER_TEMP/aow-prueba.keystore"
+          keytool -genkeypair -storetype JKS -keystore "$firma" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=AOW Prueba, O=ZASKAR, C=MX'
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.5.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$firma"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          SETTINGS
+      - name: Importar y comprobar el primer piso
+        run: |
+          godot --headless --editor --import --quit
+          godot --headless --script res://pruebas/primer_piso.gd
+      - name: Exportar y empaquetar Linux
+        if: matrix.plataforma == 'Linux'
+        run: |
+          godot --headless --export-release Linux dist/ascension-of-worlds
+          version="0+prueba.$GITHUB_RUN_NUMBER+$AOW_VERSION"
+          bash exportacion/debian.sh dist/ascension-of-worlds "dist/AOW-$AOW_VERSION-Linux.deb" "$version"
+          version_empaquetada=$(dpkg-deb --field "dist/AOW-$AOW_VERSION-Linux.deb" Version)
+          test "$version_empaquetada" = "$version"
+          dpkg --compare-versions "$version_empaquetada" gt 0
+          dpkg-deb -x "dist/AOW-$AOW_VERSION-Linux.deb" /tmp/aow-instalado
+          /tmp/aow-instalado/usr/games/ascension-of-worlds --headless --quit-after 240
+      - name: Exportar y verificar el APK
+        if: matrix.plataforma == 'Android'
+        run: |
+          godot --headless --export-debug Android "dist/AOW-$AOW_VERSION-Android.apk"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose "dist/AOW-$AOW_VERSION-Android.apk"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "dist/AOW-$AOW_VERSION-Android.apk" > /tmp/version-aow
+          grep -F "versionName='$AOW_VERSION'" /tmp/version-aow
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump permissions "dist/AOW-$AOW_VERSION-Android.apk" > /tmp/permisos-aow
+          cat /tmp/permisos-aow
+          if grep -Fq 'android.permission.INTERNET' /tmp/permisos-aow; then exit 1; fi
+      - name: Exportar y comprobar Windows portátil
+        if: matrix.plataforma == 'Windows'
+        run: |
+          godot --headless --export-release Windows "dist/AOW-$AOW_VERSION-Windows.exe"
+          file "dist/AOW-$AOW_VERSION-Windows.exe" | grep -F 'PE32+'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AOW-${{ env.AOW_VERSION }}-${{ matrix.plataforma }}
+          path: dist/AOW-${{ env.AOW_VERSION }}-${{ matrix.plataforma }}.${{ matrix.extension }}
+          if-no-files-found: error
