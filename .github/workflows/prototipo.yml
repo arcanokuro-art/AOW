@@ -90,5 +90,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: AOW-Prueba-${{ matrix.plataforma }}
-          path: dist/AOW-Prueba-${{ matrix.plataforma }}.*
+          path: dist/AOW-Prueba-${{ matrix.plataforma }}.${{ matrix.plataforma == 'Linux' && 'deb' || 'apk' }}
           if-no-files-found: error
