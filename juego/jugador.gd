@@ -1,11 +1,13 @@
 extends CharacterBody3D
 
+signal carrera_cambiada(activa: bool)
+
 const Avatar = preload("res://juego/avatar.gd")
 const Geo = preload("res://mundo/geografia.gd")
 
 const ALTURA := 1.70
 const ALTURA_OJOS := 1.52
-const DISTANCIA_CAMARA := 3.25
+const DISTANCIA_CAMARA := 2.98
 
 var vista := Node3D.new()
 var brazo := SpringArm3D.new()
@@ -18,7 +20,7 @@ var salud := 100
 var sensibilidad := 0.0024
 var tocar_movimiento := Vector2.ZERO
 var tocar_salto := false
-var tocar_correr := false
+var carrera_activada := false
 var tocar_bajar := false
 
 func _ready() -> void:
@@ -57,15 +59,21 @@ func cambiar_vista() -> void:
 	brazo.spring_length = DISTANCIA_CAMARA if tercera_persona else 0.0
 	avatar.visible = tercera_persona
 
+func alternar_carrera() -> void:
+	carrera_activada = not carrera_activada
+	carrera_cambiada.emit(carrera_activada)
+
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("alternar_carrera"):
+		alternar_carrera()
 	var ejes := tocar_movimiento + Input.get_vector("mover_izquierda", "mover_derecha", "mover_adelante", "mover_atras")
 	var direccion := basis * Vector3(ejes.x, 0, ejes.y).limit_length()
-	var corre := tocar_correr or Input.is_physical_key_pressed(KEY_SHIFT)
+	var corre := carrera_activada or Input.is_physical_key_pressed(KEY_SHIFT)
 	var salta := tocar_salto or Input.is_physical_key_pressed(KEY_SPACE)
 	var baja := tocar_bajar or Input.is_physical_key_pressed(KEY_CTRL)
 	if creativo and salta and not baja:
 		volando = true
-	var rapidez := (34.0 if corre else 14.0) if volando else (4.65 if corre else 1.65)
+	var rapidez := (34.0 if corre else 14.0) if volando else (5.4 if corre else 2.4)
 	var marcha := Vector2(velocity.x, velocity.z)
 	var objetivo := Vector2(direccion.x, direccion.z) * rapidez
 	var aceleracion := 28.0 if objetivo.is_zero_approx() else 22.0
@@ -103,7 +111,7 @@ func apoyar_avatar() -> void:
 			continue
 		var bota := avatar.botas[i]
 		# Se corrige el punto de la suela que más penetraría la superficie.
-		for profundidad: float in [-0.18, 0.06]:
+		for profundidad: float in [-0.16, 0.07]:
 			var suela := bota.to_global(Vector3(0, 0, profundidad))
 			var muestra := PhysicsRayQueryParameters3D.create(suela + Vector3.UP * 0.47, suela - Vector3.UP * 0.4)
 			muestra.exclude = [get_rid()]

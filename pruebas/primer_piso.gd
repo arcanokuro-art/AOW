@@ -36,6 +36,7 @@ func probar() -> void:
 	comprobar(inicio.banda.get_child(2).text == "Iniciar prueba", "Menú principal en español")
 	var version := str(ProjectSettings.get_setting("application/config/version"))
 	comprobar(not version.is_empty() and inicio.banda.get_child(1).text.ends_with(version), "Versión de prueba visible en el menú")
+	inicio.movil = true
 	inicio.comenzar({"semilla": 812, "creativo": false})
 	var piso = inicio.piso
 	var jugador = inicio.jugador
@@ -74,6 +75,7 @@ func probar() -> void:
 		comprobar(espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p - paso, p + paso)).is_empty(), "Paso abierto por la puerta cardinal")
 		comprobar(not espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p + lado - paso, p + lado + paso)).is_empty(), "La muralla tiene colisión fuera de la puerta")
 	await probar_teclado_y_apoyo(jugador)
+	await probar_carrera(inicio, jugador)
 	var avatar = jugador.avatar
 	avatar.fase = 0.24
 	avatar.intensidad = 1.0
@@ -188,3 +190,58 @@ func probar_teclado_y_apoyo(jugador: CharacterBody3D) -> void:
 	jugador.velocity = Vector3.ZERO
 	jugador.set("creativo", false)
 	jugador.call("cambiar_vista")
+
+
+func probar_carrera(inicio: Node, jugador: CharacterBody3D) -> void:
+	var aparicion := jugador.position
+	var pulsar := InputEventKey.new()
+	pulsar.physical_keycode = KEY_R
+	pulsar.keycode = KEY_R
+	pulsar.pressed = true
+	var soltar := pulsar.duplicate() as InputEventKey
+	soltar.pressed = false
+	Input.parse_input_event(pulsar)
+	Input.flush_buffered_events()
+	await physics_frame
+	await physics_frame
+	comprobar(jugador.get("carrera_activada"), "R activa la carrera sin mantenerla pulsada")
+	Input.parse_input_event(soltar)
+	Input.flush_buffered_events()
+	Input.action_press("mover_adelante")
+	for i in 30:
+		await physics_frame
+	comprobar(jugador.velocity.z < -5.2, "Con R el jugador alcanza la velocidad de carrera")
+	Input.parse_input_event(pulsar)
+	Input.flush_buffered_events()
+	await physics_frame
+	await physics_frame
+	Input.parse_input_event(soltar)
+	Input.flush_buffered_events()
+	for i in 20:
+		await physics_frame
+	comprobar(not jugador.get("carrera_activada") and absf(jugador.velocity.z + 2.4) < 0.05, "Otra pulsación de R devuelve la velocidad de caminata")
+	Input.action_release("mover_adelante")
+	var tactil: Control = inicio.get("tactil")
+	var registro: Array = tactil.get("botones")
+	var boton_correr: Button = registro[3].boton
+	var dedo := InputEventScreenTouch.new()
+	dedo.index = 0
+	dedo.position = Vector2(110, tactil.size.y - 100)
+	dedo.pressed = true
+	tactil.call("_unhandled_input", dedo)
+	var toque := InputEventScreenTouch.new()
+	toque.index = 1
+	toque.position = boton_correr.get_global_rect().get_center()
+	toque.pressed = true
+	tactil.call("_input", toque)
+	comprobar(jugador.get("carrera_activada") and tactil.get("movimiento") == 0, "El botón táctil activa la carrera mientras otro dedo controla el movimiento")
+	comprobar(boton_correr.text == "Correr: sí", "El botón indica que la carrera está activa")
+	toque.pressed = false
+	tactil.call("_input", toque)
+	comprobar(jugador.get("carrera_activada"), "Levantar el dedo no desactiva la carrera")
+	toque.pressed = true
+	tactil.call("_input", toque)
+	comprobar(not jugador.get("carrera_activada"), "El segundo toque vuelve a caminar")
+	tactil.call("reiniciar")
+	jugador.position = aparicion
+	jugador.velocity = Vector3.ZERO

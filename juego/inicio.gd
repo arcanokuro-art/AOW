@@ -196,18 +196,21 @@ func crear_hud() -> void:
 		tocar_boton(controles, "Pausar", pausa)
 		tocar_boton(controles, "Cambiar vista", jugador.cambiar_vista)
 		tocar_boton(controles, "Subir" if jugador.creativo else "Saltar", func() -> void: jugador.tocar_salto = true, func() -> void: jugador.tocar_salto = false)
-		tocar_boton(controles, "Correr", func() -> void: jugador.tocar_correr = true, func() -> void: jugador.tocar_correr = false)
+		var carrera := tocar_boton(controles, "Correr", jugador.alternar_carrera)
+		jugador.carrera_cambiada.connect(func(activa: bool) -> void:
+			carrera.text = "Correr: sí" if activa else "Correr")
 		if jugador.creativo:
 			tocar_boton(controles, "Bajar", func() -> void: jugador.tocar_bajar = true, func() -> void: jugador.tocar_bajar = false)
 			tocar_boton(controles, "Excavar", func() -> void: edicion_pendiente = -3.0)
 			tocar_boton(controles, "Añadir", func() -> void: edicion_pendiente = 3.0)
 
-func tocar_boton(contenedor: Control, nombre: String, pulsar: Callable, soltar := Callable()) -> void:
+func tocar_boton(contenedor: Control, nombre: String, pulsar: Callable, soltar := Callable()) -> Button:
 	var control := Button.new()
 	control.text = nombre
 	control.custom_minimum_size.y = 42
 	contenedor.add_child(control)
 	tactil.registrar(control, pulsar, soltar)
+	return control
 
 func _physics_process(_delta: float) -> void:
 	if jugador == null or get_tree().paused:
@@ -227,6 +230,8 @@ func _physics_process(_delta: float) -> void:
 		edicion_pendiente = 0.0
 	var lugar := "Ciudad de los Inicios" if p.length_squared() <= Trazado.RADIO * Trazado.RADIO else "Primer piso"
 	estado.text = lugar + (" · Creativo" if jugador.creativo else " · Supervivencia · Salud %d" % jugador.salud)
+	if jugador.carrera_activada:
+		estado.text += " · Carrera activa"
 	var alcance := float(piso.radio * Geo.LADO + 35)
 	jugador.camara.far = 14000.0 if piso.oceano.visible else alcance
 
@@ -279,13 +284,12 @@ func pausa() -> void:
 	boton("Configuración", configuracion)
 	boton("Regresar al menú", salir_mundo)
 	if not movil:
-		etiqueta("WASD o flechas · Espacio · Mayús · Esc · V: cambiar vista", 16)
+		etiqueta("WASD o flechas · R: correr/caminar · V: cambiar vista", 16)
 		if jugador.creativo:
 			etiqueta("Volar: Espacio/Ctrl · Editar: clic izq./der.", 16)
 
 func reanudar() -> void:
 	limpiar()
-	jugador.tocar_correr = false
 	jugador.tocar_salto = false
 	jugador.tocar_bajar = false
 	jugador.tocar_movimiento = Vector2.ZERO
