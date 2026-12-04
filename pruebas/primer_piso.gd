@@ -26,6 +26,8 @@ func probar() -> void:
 		quit(1)
 		return
 	comprobar(inicio.banda.get_child(2).text == "Iniciar prueba", "Menú principal en español")
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	comprobar(not version.is_empty() and inicio.banda.get_child(1).text.ends_with(version), "Versión de prueba visible en el menú")
 	inicio.comenzar({"semilla": 812, "creativo": false})
 	var piso = inicio.piso
 	var jugador = inicio.jugador

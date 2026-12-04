@@ -93,7 +93,7 @@ func boton(nombre: String, accion: Callable) -> Button:
 func menu() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	ventana("ASCENSION OF WORLDS", "Desarrollado por ZASKAR")
+	ventana("ASCENSION OF WORLDS", "Desarrollado por ZASKAR · " + str(ProjectSettings.get_setting("application/config/version")))
 	boton("Iniciar prueba", nueva)
 	var partida := Datos.leer(Datos.ARCHIVO)
 	boton("Continuar", func() -> void: comenzar(partida)).disabled = partida.is_empty()

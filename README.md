@@ -4,11 +4,13 @@ Prototipo jugable del primer piso. Desarrollado por **ZASKAR** para exploración
 
 ## Instalar
 
+La prueba actual es **P.0.0.2**. Las versiones de prueba usan un prefijo de letras seguido de tres números, separados por puntos. Debian agrega un identificador de compilación para ordenar las actualizaciones y Android usa también un código entero interno.
+
 Descarga el artefacto correspondiente desde [GitHub Actions](https://github.com/arcanokuro-art/AOW/actions) y extrae el instalador del ZIP.
 
-- **Debian / Ubuntu, x86-64.** Instala con `sudo apt install ./AOW-Prueba-Linux.deb` y abre **Ascension of Worlds** desde el menú. Para desinstalar, usa `sudo apt remove ascension-of-worlds`.
-- **Windows de 64 bits.** Extrae el ZIP y abre `AOW-Prueba-Windows.exe`. El ejecutable es portátil.
-- **Android, ARM de 32 o 64 bits.** Abre `AOW-Prueba-Android.apk` en el teléfono o tablet y autoriza la instalación desde la aplicación que abre el archivo. La firma de prueba se genera en cada ejecución de CI. Android puede exigir desinstalar una compilación anterior firmada con otra clave. Desinstalar borra la partida local.
+- **Debian / Ubuntu, x86-64.** Instala con `sudo apt install ./AOW-P.0.0.2-Linux.deb` y abre **Ascension of Worlds** desde el menú. Para desinstalar, usa `sudo apt remove ascension-of-worlds`.
+- **Windows de 64 bits.** Extrae el ZIP y abre `AOW-P.0.0.2-Windows.exe`. El ejecutable es portátil.
+- **Android, ARM de 32 o 64 bits.** Abre `AOW-P.0.0.2-Android.apk` en el teléfono o tablet y autoriza la instalación desde la aplicación que abre el archivo. La firma de prueba se genera en cada ejecución de CI. Android puede exigir desinstalar una compilación anterior firmada con otra clave. Desinstalar borra la partida local.
 
 ## Jugar
 
@@ -34,10 +36,10 @@ mkdir -p dist
 godot --headless --editor --import --quit
 godot --headless --script res://pruebas/primer_piso.gd
 godot --headless --export-release Linux dist/ascension-of-worlds
-bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-Prueba-Linux.deb
+bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-P.0.0.2-Linux.deb 0+prueba.0+P.0.0.2
 ```
 
-En GitHub Actions, **Compilar AOW** exporta el .deb, el APK y el ejecutable portátil de Windows. Para repetir localmente la exportación Android, configura el JDK, SDK y almacén de claves de prueba en Godot y ejecuta `godot --headless --export-debug Android dist/AOW-Prueba-Android.apk`.
+En GitHub Actions, **Compilar AOW** exporta el .deb, el APK y el ejecutable portátil de Windows. Para repetir localmente la exportación Android, configura el JDK, SDK y almacén de claves de prueba en Godot y ejecuta `godot --headless --export-debug Android dist/AOW-P.0.0.2-Android.apk`.
 
 ## Guardado
 

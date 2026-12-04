@@ -29,6 +29,11 @@ jobs:
       GODOT: 4.5.1
     steps:
       - uses: actions/checkout@v4
+      - name: Leer versión de prueba
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
+          [[ "$version" =~ ^[A-Z]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "AOW_VERSION=$version" >> "$GITHUB_ENV"
       - name: Preparar Godot y sus plantillas
         shell: bash
         run: |
@@ -81,28 +86,30 @@ jobs:
         if: matrix.plataforma == 'Linux'
         run: |
           godot --headless --export-release Linux dist/ascension-of-worlds
-          version="0+prueba.$GITHUB_RUN_NUMBER"
-          bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-Prueba-Linux.deb "$version"
-          version_empaquetada=$(dpkg-deb --field dist/AOW-Prueba-Linux.deb Version)
+          version="0+prueba.$GITHUB_RUN_NUMBER+$AOW_VERSION"
+          bash exportacion/debian.sh dist/ascension-of-worlds "dist/AOW-$AOW_VERSION-Linux.deb" "$version"
+          version_empaquetada=$(dpkg-deb --field "dist/AOW-$AOW_VERSION-Linux.deb" Version)
           test "$version_empaquetada" = "$version"
           dpkg --compare-versions "$version_empaquetada" gt 0
-          dpkg-deb -x dist/AOW-Prueba-Linux.deb /tmp/aow-instalado
+          dpkg-deb -x "dist/AOW-$AOW_VERSION-Linux.deb" /tmp/aow-instalado
           /tmp/aow-instalado/usr/games/ascension-of-worlds --headless --quit-after 240
       - name: Exportar y verificar el APK
         if: matrix.plataforma == 'Android'
         run: |
-          godot --headless --export-debug Android dist/AOW-Prueba-Android.apk
-          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose dist/AOW-Prueba-Android.apk
-          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump permissions dist/AOW-Prueba-Android.apk > /tmp/permisos-aow
+          godot --headless --export-debug Android "dist/AOW-$AOW_VERSION-Android.apk"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose "dist/AOW-$AOW_VERSION-Android.apk"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "dist/AOW-$AOW_VERSION-Android.apk" > /tmp/version-aow
+          grep -F "versionName='$AOW_VERSION'" /tmp/version-aow
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump permissions "dist/AOW-$AOW_VERSION-Android.apk" > /tmp/permisos-aow
           cat /tmp/permisos-aow
           if grep -Fq 'android.permission.INTERNET' /tmp/permisos-aow; then exit 1; fi
       - name: Exportar y comprobar Windows portátil
         if: matrix.plataforma == 'Windows'
         run: |
-          godot --headless --export-release Windows dist/AOW-Prueba-Windows.exe
-          file dist/AOW-Prueba-Windows.exe | grep -F 'PE32+'
+          godot --headless --export-release Windows "dist/AOW-$AOW_VERSION-Windows.exe"
+          file "dist/AOW-$AOW_VERSION-Windows.exe" | grep -F 'PE32+'
       - uses: actions/upload-artifact@v4
         with:
-          name: AOW-Prueba-${{ matrix.plataforma }}
-          path: dist/AOW-Prueba-${{ matrix.plataforma }}.${{ matrix.extension }}
+          name: AOW-${{ env.AOW_VERSION }}-${{ matrix.plataforma }}
+          path: dist/AOW-${{ env.AOW_VERSION }}-${{ matrix.plataforma }}.${{ matrix.extension }}
           if-no-files-found: error
