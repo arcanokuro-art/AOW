@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Ascension of Worlds"
-config/version="P.0.0.3"
+config/version="P.0.0.4"
 run/main_scene="res://juego/inicio.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 

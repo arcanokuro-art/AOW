@@ -140,14 +140,14 @@ func comenzar(datos: Dictionary) -> void:
 	ambiente.sky.sky_material = material_cielo
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente.ambient_light_color = Color("c6d6e2")
-	ambiente.ambient_light_energy = 0.65
+	ambiente.ambient_light_energy = 0.55
 	ambiente.fog_light_color = Color("abc8cf")
 	cielo.environment = ambiente
 	piso.add_child(cielo)
 	sol = DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-43, -32, 0)
 	sol.light_color = Color("fff1d5")
-	sol.light_energy = 1.2
+	sol.light_energy = 1.0
 	piso.add_child(sol)
 	jugador = Jugador.new()
 	jugador.creativo = bool(datos.get("creativo", false))
@@ -366,4 +366,4 @@ func aplicar_ajustes() -> void:
 	sol.shadow_enabled = calidad > 0
 	sol.directional_shadow_max_distance = 42.0 if calidad == 1 else 70.0
 	ambiente.fog_enabled = true
-	ambiente.fog_density = 2.0 / float(radio * Geo.LADO + 35)
+	ambiente.fog_density = 0.95 / float(radio * Geo.LADO + 35)

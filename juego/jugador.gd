@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+const Avatar = preload("res://juego/avatar.gd")
 const Geo = preload("res://mundo/geografia.gd")
 
 const ALTURA := 1.70
@@ -8,7 +9,7 @@ const DISTANCIA_CAMARA := 3.25
 
 var vista := Node3D.new()
 var brazo := SpringArm3D.new()
-var avatar := Node3D.new()
+var avatar := Avatar.new()
 var tercera_persona := false
 var camara := Camera3D.new()
 var creativo := false
@@ -36,9 +37,9 @@ func _ready() -> void:
 	brazo.spring_length = 0.0
 	vista.add_child(brazo)
 	vista.add_child(camara)
+	avatar.position.y = -ALTURA / 2.0
 	add_child(avatar)
 	avatar.hide()
-	crear_avatar()
 	floor_snap_length = 0.35
 
 func mirar(delta: Vector2) -> void:
@@ -54,25 +55,6 @@ func cambiar_vista() -> void:
 	camara.position = Vector3.ZERO
 	brazo.spring_length = DISTANCIA_CAMARA if tercera_persona else 0.0
 	avatar.visible = tercera_persona
-
-func crear_avatar() -> void:
-	pieza(Vector3(0.27, 0.28, 0.25), Vector3(0, 1.56, 0), Color("b58260"))
-	pieza(Vector3(0.40, 0.55, 0.23), Vector3(0, 1.13, 0), Color("526947"))
-	for lado in [-1.0, 1.0]:
-		pieza(Vector3(0.12, 0.52, 0.15), Vector3(lado * 0.27, 1.13, 0), Color("677e52"))
-		pieza(Vector3(0.16, 0.73, 0.17), Vector3(lado * 0.105, 0.485, 0), Color("393948"))
-		pieza(Vector3(0.17, 0.12, 0.25), Vector3(lado * 0.105, 0.06, -0.04), Color("463931"))
-
-func pieza(tamano: Vector3, centro: Vector3, color: Color) -> void:
-	var nodo := MeshInstance3D.new()
-	var malla := BoxMesh.new()
-	malla.size = tamano
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	malla.material = material
-	nodo.mesh = malla
-	nodo.position = centro - Vector3.UP * ALTURA / 2.0
-	avatar.add_child(nodo)
 
 func _physics_process(delta: float) -> void:
 	var ejes := tocar_movimiento
@@ -95,6 +77,17 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 19.6 * delta
 	var caida := velocity.y
 	move_and_slide()
+	if tercera_persona:
+		var avance := get_real_velocity()
+		if Vector2(avance.x, avance.z).length_squared() > 0.15:
+			var rumbo := basis.inverse() * avance
+			avatar.rotation.y = lerp_angle(avatar.rotation.y, atan2(-rumbo.x, -rumbo.z), minf(delta * 12.0, 1.0))
+		var en_suelo := is_on_floor()
+		if creativo and not en_suelo and not salta and not baja and avance.length_squared() > 0.15:
+			var suelo := PhysicsRayQueryParameters3D.create(global_position, global_position - Vector3.UP * (ALTURA / 2.0 + 0.35))
+			suelo.exclude = [get_rid()]
+			en_suelo = not get_world_3d().direct_space_state.intersect_ray(suelo).is_empty()
+		avatar.animar(delta, avance, corre, en_suelo)
 	position.y = clampf(position.y, Geo.ROCA_MADRE + ALTURA / 2.0 + 0.01, Geo.TECHO - ALTURA / 2.0 - 0.01)
 	if not creativo and is_on_floor() and caida < -14:
 		salud = maxi(0, salud - ceili((-caida - 14) * 4))

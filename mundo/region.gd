@@ -1,6 +1,7 @@
 extends Node3D
 
 const MaterialTerreno = preload("res://mundo/terreno.gdshader")
+const Pino = preload("res://mundo/pino.gd")
 const Geo = preload("res://mundo/geografia.gd")
 
 func construir(geo: Geo, clave: Vector2i, cambios: Dictionary, calidad: int) -> void:
@@ -10,12 +11,26 @@ func construir(geo: Geo, clave: Vector2i, cambios: Dictionary, calidad: int) -> 
 	var agua := SurfaceTool.new()
 	agua.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var puntos: Array[Vector3] = []
+	var normales: Array[Vector3] = []
+	var colores: Array[Color] = []
 	var ancho := Geo.LADO / Geo.PASO + 1
+	var dimension_muestras := ancho + 2
+	var alturas := PackedFloat32Array()
+	for z in range(-1, ancho + 1):
+		for x in range(-1, ancho + 1):
+			var muestra := Vector2i(centro) + Vector2i(x, z) * Geo.PASO
+			alturas.append(geo.altura_muestra(muestra, cambios))
 	for z in ancho:
 		for x in ancho:
 			var p := Vector2(x, z) * Geo.PASO
 			var absoluto := Vector2i(centro + p)
-			var h := float(cambios.get(absoluto, geo.altura(Vector2(absoluto))))
+			var muestra := (z + 1) * dimension_muestras + x + 1
+			var h := alturas[muestra]
+			var dx := alturas[muestra + 1] - alturas[muestra - 1]
+			var dz := alturas[muestra + dimension_muestras] - alturas[muestra - dimension_muestras]
+			var normal := Vector3(-dx, 2.0 * Geo.PASO, -dz).normalized()
+			normales.append(normal)
+			colores.append(geo.color(Vector2(absoluto), h, normal))
 			puntos.append(Vector3(p.x, h, p.y))
 	var tiene_agua := false
 	for z in ancho - 1:
@@ -25,8 +40,10 @@ func construir(geo: Geo, clave: Vector2i, cambios: Dictionary, calidad: int) -> 
 			var b := puntos[i + 1]
 			var c := puntos[i + ancho]
 			var d := puntos[i + ancho + 1]
-			triangulo(superficie, geo, centro, a, b, c)
-			triangulo(superficie, geo, centro, b, d, c)
+			for indice: int in [i, i + 1, i + ancho, i + 1, i + ancho + 1, i + ancho]:
+				superficie.set_color(colores[indice])
+				superficie.set_normal(normales[indice])
+				superficie.add_vertex(puntos[indice])
 			if minf(minf(a.y, b.y), minf(c.y, d.y)) < 0.0:
 				tiene_agua = true
 				for v: Vector3 in [a, b, c, b, d, c]:
@@ -51,61 +68,65 @@ func construir(geo: Geo, clave: Vector2i, cambios: Dictionary, calidad: int) -> 
 		azul.roughness = 0.32
 		capa.material_override = azul
 		add_child(capa)
-	vegetacion(geo, centro, cambios, calidad)
+	instanciar_pinos(ubicar_pinos(geo, centro, puntos, ancho, calidad))
 
-func triangulo(malla: SurfaceTool, geo: Geo, centro: Vector2, a: Vector3, b: Vector3, c: Vector3) -> void:
-	var normal := (c - a).cross(b - a).normalized()
-	var p := centro + Vector2(a.x, a.z)
-	var color := geo.color(p, a.y, normal)
-	for v in [a, b, c]:
-		malla.set_color(color)
-		malla.set_normal(normal)
-		malla.add_vertex(v)
+# Interpola sobre los mismos triángulos que usa la malla y su colisión.
+func altura_en_malla(p: Vector2, puntos: Array[Vector3], ancho: int) -> float:
+	var cuadricula := p / Geo.PASO
+	var celda := Vector2i(cuadricula.floor()).clamp(Vector2i.ZERO, Vector2i.ONE * (ancho - 2))
+	var t := cuadricula - Vector2(celda)
+	var i := celda.y * ancho + celda.x
+	var b := puntos[i + 1].y
+	var c := puntos[i + ancho].y
+	if t.x + t.y <= 1.0:
+		var a := puntos[i].y
+		return a + (b - a) * t.x + (c - a) * t.y
+	var d := puntos[i + ancho + 1].y
+	return d + (c - d) * (1.0 - t.x) + (b - d) * (1.0 - t.y)
 
-func vegetacion(geo: Geo, centro: Vector2, cambios: Dictionary, calidad: int) -> void:
+func suelo_para_pino(local: Vector2, h: float, radio: float, puntos: Array[Vector3], ancho: int) -> bool:
+	for i in 8:
+		var rumbo := Vector2.from_angle(TAU * i / 8.0)
+		var borde := altura_en_malla(local + rumbo * radio, puntos, ancho)
+		if absf(borde - h) > 0.77 or borde < 2.1:
+			return false
+	return true
+
+func ubicar_pinos(geo: Geo, centro: Vector2, puntos: Array[Vector3], ancho: int, calidad: int) -> Array[Transform3D]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(centro) ^ geo.relieve.seed
-	var escalas: Array[Vector3] = []
-	var ubicaciones: Array[Vector3] = []
-	for i in 12 + 10 * calidad:
-		var local := Vector2(rng.randf_range(2, 46), rng.randf_range(2, 46))
+	var transformaciones: Array[Transform3D] = []
+	for i in 11 + 7 * calidad:
+		var local := Vector2(rng.randf_range(3, Geo.LADO - 3), rng.randf_range(3, Geo.LADO - 3))
 		var p := centro + local
-		var h := geo.altura(p)
-		var muestra := Vector2i((p / Geo.PASO).round()) * Geo.PASO
-		if h < 2.5 or h > 70 or cambios.has(muestra):
+		var h := altura_en_malla(local, puntos, ancho)
+		var alto := rng.randf_range(4.6, 7.9)
+		var azimut := rng.randf_range(0, TAU)
+		if p.length_squared() > Geo.RADIO * Geo.RADIO or h < 2.8 or h > 69.0:
 			continue
-		var humedad := geo.bosque.get_noise_2d(p.x, p.y)
-		var escala := Vector3(0.4, 0.28, 0.4)
-		if humedad > 0.08:
-			var alto := rng.randf_range(2.8, 6.8)
-			escala = Vector3(alto * 0.42, alto, alto * 0.42)
-		elif humedad > -0.04:
-			escala = Vector3(0.85, 0.75, 0.85)
-		ubicaciones.append(Vector3(local.x, h - 0.15, local.y))
-		escalas.append(escala)
-	instancias(ubicaciones, escalas, false)
-	instancias(ubicaciones, escalas, true)
+		if geo.bosque.get_noise_2d(p.x, p.y) < -0.045 or not suelo_para_pino(local, h, alto * 0.244, puntos, ancho):
+			continue
+		var cerca := false
+		for otro in transformaciones:
+			if Vector2(otro.origin.x, otro.origin.z).distance_squared_to(local) < 9.0:
+				cerca = true
+				break
+		if not cerca:
+			var orientacion := Basis(Vector3.UP, azimut).scaled(Vector3.ONE * alto)
+			transformaciones.append(Transform3D(orientacion, Vector3(local.x, h - 0.055, local.y)))
+	return transformaciones
 
-func instancias(ubicaciones: Array[Vector3], escalas: Array[Vector3], troncos: bool) -> void:
-	var forma := CylinderMesh.new()
-	forma.top_radius = 0.05 if troncos else 0.12
-	forma.bottom_radius = 0.12 if troncos else 0.72
-	forma.height = 1.0
-	forma.radial_segments = 6
-	forma.rings = 1
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("634632") if troncos else Color("3c6942")
-	forma.material = material
+func instanciar_pinos(transformaciones: Array[Transform3D]) -> void:
+	if transformaciones.is_empty():
+		return
 	var lote := MultiMesh.new()
 	lote.transform_format = MultiMesh.TRANSFORM_3D
-	lote.mesh = forma
-	lote.instance_count = ubicaciones.size()
-	for i in ubicaciones.size():
-		var escala := escalas[i]
-		var pos := ubicaciones[i] + Vector3.UP * escala.y * (0.18 if troncos else 0.68)
-		var dimensiones := escala * Vector3(0.7, 0.38, 0.7) if troncos else escala * Vector3(1, 0.83, 1)
-		lote.set_instance_transform(i, Transform3D(Basis.from_scale(dimensiones), pos))
+	lote.mesh = Pino.obtener_malla()
+	lote.instance_count = transformaciones.size()
+	for i in transformaciones.size():
+		lote.set_instance_transform(i, transformaciones[i])
 	var grupo := MultiMeshInstance3D.new()
+	grupo.name = "Pinos"
 	grupo.multimesh = lote
 	grupo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(grupo)

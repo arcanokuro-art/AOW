@@ -8,15 +8,26 @@ void vertex() {
 	punto = VERTEX + vec3(origen_region.x, 0.0, origen_region.y);
 }
 
-float grano(vec3 celda) {
-	vec3 fracciones = fract(celda * 0.1031);
-	fracciones += dot(fracciones, fracciones.yzx + 33.33);
-	return fract((fracciones.x + fracciones.y) * fracciones.z);
+float tono(vec2 celda) {
+	vec3 p = fract(vec3(celda.xyx) * 0.1031);
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float manchas(vec2 posicion) {
+	vec2 celda = floor(posicion);
+	vec2 mezcla = fract(posicion);
+	mezcla = mezcla * mezcla * (3.0 - 2.0 * mezcla);
+	return mix(
+		mix(tono(celda), tono(celda + vec2(1, 0)), mezcla.x),
+		mix(tono(celda + vec2(0, 1)), tono(celda + vec2(1, 1)), mezcla.x),
+		mezcla.y
+	);
 }
 
 void fragment() {
-	float pixel = grano(floor(punto * 4.0));
-	float parche = grano(floor(punto * 0.8));
-	ALBEDO = COLOR.rgb * (0.86 + parche * 0.17 + pixel * 0.11);
+	float pincelada = manchas(punto.xz * vec2(0.63, 1.15));
+	float mota = tono(floor(punto.xz * 12.0));
+	ALBEDO = COLOR.rgb * (0.89 + 0.18 * pincelada + 0.045 * mota);
 	ROUGHNESS = 0.94;
 }

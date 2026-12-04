@@ -53,6 +53,31 @@ func probar() -> void:
 		await physics_frame
 	comprobar(jugador.is_on_floor(), "El personaje debe aterrizar sobre el terreno")
 	comprobar(piso.regiones.size() > 5, "Carga progresiva de regiones")
+	var avatar = jugador.avatar
+	avatar.animar(0.10, Vector3.FORWARD * 5.2, false, true)
+	comprobar(absf(avatar.piernas[0].rotation.x) > 0.1, "La zancada mueve las piernas")
+	comprobar(is_equal_approx(avatar.piernas[0].rotation.x, -avatar.piernas[1].rotation.x), "Los pies alternan la zancada")
+	avatar.animar(0.20, Vector3.FORWARD * 9.0, true, true)
+	comprobar(avatar.carrera > 0.9 and avatar.torso.rotation.x < -0.1, "Al correr cambia la postura")
+	var arboles := 0
+	for clave: Vector2i in piso.regiones:
+		var region = piso.regiones[clave]
+		var centro := Vector2(clave * Geo.LADO)
+		var puntos: Array[Vector3] = []
+		var ancho := Geo.LADO / Geo.PASO + 1
+		for z in ancho:
+			for x in ancho:
+				var local := Vector2(x, z) * Geo.PASO
+				puntos.append(Vector3(local.x, piso.geo.altura(centro + local), local.y))
+		for ejemplar: Transform3D in region.ubicar_pinos(piso.geo, centro, puntos, ancho, piso.calidad):
+			var base: Vector3 = region.to_global(ejemplar.origin)
+			var rayo := PhysicsRayQueryParameters3D.create(base + Vector3.UP, base - Vector3.UP)
+			rayo.exclude = [jugador.get_rid()]
+			var suelo: Dictionary = jugador.get_world_3d().direct_space_state.intersect_ray(rayo)
+			comprobar(ejemplar.basis.y.length() >= 4.59, "Un pino adulto supera la altura del jugador")
+			comprobar(not suelo.is_empty() and absf(suelo.position.y - base.y) < 0.10, "La base del tronco coincide con la superficie visible")
+			arboles += 1
+	comprobar(arboles > 0, "La semilla de prueba genera pinos")
 	var original: float = piso.geo.altura(Vector2.ZERO)
 	comprobar(piso.editar(Vector3(0, original, 0), -3.0), "Edición superficial")
 	comprobar(float(piso.cambios[Vector2i.ZERO]) == original - 3.0, "La edición cambia la elevación")

@@ -28,10 +28,20 @@ func altura(p: Vector2) -> float:
 	base = lerpf(base, -12.0, smoothstep(0.0, 0.6, lago))
 	return clampf(base - smoothstep(46800.0, RADIO, p.length()) * 250.0, ROCA_MADRE, TECHO)
 
+func altura_muestra(punto: Vector2i, cambios: Dictionary) -> float:
+	if cambios.has(punto):
+		return float(cambios[punto])
+	return altura(Vector2(punto))
+
 func color(p: Vector2, h: float, normal: Vector3) -> Color:
-	if h < 2.4:
-		return Color("c9ad76")
-	if normal.y < 0.68 or h > 72.0:
-		return Color("847a71")
-	var mezcla := clampf(bosque.get_noise_2d(p.x, p.y) + 0.5, 0.0, 1.0)
-	return Color("425b36").lerp(Color("96a458"), mezcla)
+	var manchas := bosque.get_noise_2d(p.x, p.y)
+	var pradera := Color("4b7850").lerp(Color("99b76a"), smoothstep(-0.40, 0.45, manchas))
+	var suelo := Color("865238").lerp(Color("bc895f"), smoothstep(-0.42, 0.48, manchas))
+	var arenisca := Color("d6ae7e")
+	var roca := Color("857485")
+	var veta := detalle.get_noise_2d(p.x * 0.42, p.y * 0.42)
+	var expuesto := 1.0 - smoothstep(0.54, 0.91, normal.y + veta * 0.16)
+	var montana := smoothstep(58.0, 84.0, h)
+	var vegetado := pradera.lerp(suelo, expuesto)
+	vegetado = vegetado.lerp(roca, maxf(montana, 1.0 - smoothstep(0.28, 0.58, normal.y)))
+	return arenisca.lerp(vegetado, smoothstep(0.8, 3.7, h))

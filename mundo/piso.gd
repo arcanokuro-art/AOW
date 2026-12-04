@@ -78,8 +78,11 @@ func editar(impacto: Vector3, delta: float) -> bool:
 				continue
 			var h := float(cambios.get(punto, geo.altura(Vector2(punto))))
 			cambios[punto] = clampf(h + delta, Geo.ROCA_MADRE, Geo.TECHO)
-			for esquina: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.UP, Vector2(-1, -1)]:
-				afectados[clave(Vector2(punto) + esquina)] = true
+			# Las normales compartidas también dependen de la muestra vecina.
+			for direccion: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				var muestra := Vector2(punto) + direccion * Geo.PASO
+				for esquina: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.UP, Vector2(-1, -1)]:
+					afectados[clave(muestra + esquina)] = true
 	for k: Vector2i in afectados:
 		if regiones.has(k):
 			retirar(k)
