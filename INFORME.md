@@ -15,6 +15,8 @@ Se consideró una extensión de terreno voxel para Godot. Para esta entrega parc
 
 ## Comprobaciones
 
+En el entorno de desarrollo se generó `AOW-Prueba-Linux.deb`, se verificaron sus metadatos y contenido y arrancó el ejecutable extraído en modo sin interfaz gráfica. También se generó `AOW-Prueba-Android.apk`, se verificaron sus firmas v2 y v3 y se inspeccionó el manifiesto para confirmar que no solicita permiso de Internet. Estas comprobaciones no incluyen una instalación o ejecución en un teléfono.
+
 La prueba automatizada abre la escena principal, genera terreno, verifica las dimensiones declaradas y la semilla, comprueba que el jugador aterriza, carga y descarga regiones, mueve el origen, edita la superficie y escribe y recupera un guardado. Comprueba también que el editor rechaza cambios a nivel de roca madre. Quedan pendientes pruebas en dispositivos físicos, controles táctiles con varios dedos y mediciones de memoria y FPS en hardware de 4 GB.
 
 [Descargas y resultados de compilación en GitHub Actions](https://github.com/arcanokuro-art/AOW/actions).
