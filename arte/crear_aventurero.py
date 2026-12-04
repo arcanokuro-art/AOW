@@ -1,4 +1,4 @@
-"""Genera el modelo original de prueba con Blender 4.3.
+"""Genera el aventurero anime de AOW con Blender 4.3.
 Blender usa Z vertical y el personaje mira hacia +Y. glTF lo convierte a Y vertical y -Z.
 Ejecutar: blender -b -t 3 -P arte/crear_aventurero.py
 """
@@ -28,23 +28,25 @@ def material(nombre, color, metal=0.0):
     return result
 
 
-lienzo = material("Gabardina azul petróleo", "263e59")
-tela = material("Pliegues azul pizarra", "35536b")
-bordes = material("Forro índigo", "182939")
-pantalon = material("Pantalón carbón", "303946")
+lienzo = material("Gabardina azul petróleo", "254f79")
+tela = material("Pliegues azul pizarra", "3c6d98")
+bordes = material("Forro índigo", "15273a")
+pantalon = material("Pantalón carbón", "263349")
 cuero = material("Cuero curtido", "583e36")
 cuero_luz = material("Cuero claro", "90634a")
 metal = material("Bronce envejecido", "bd9052", 0.23)
-bufanda = material("Pañuelo bermellón", "a84d56")
-bufanda_sombra = material("Pliegues del pañuelo", "783b50")
-piel = material("Piel", "dba185")
-piel_sombra = material("Rubor", "bc7c71")
-cabello = material("Pelo castaño oscuro", "2b252f")
-mecha = material("Luces castañas", "49333b")
+bufanda = material("Pañuelo bermellón", "b43a4f")
+bufanda_sombra = material("Pliegues del pañuelo", "7d3042")
+piel = material("Piel", "f2ba9d")
+piel_sombra = material("Rubor", "cb8278")
+cabello = material("Pelo negro azulado", "1b2438")
+mecha = material("Lustre azul del cabello", "273950")
 ojo = material("Marfil de los ojos", "eee0ce")
-iris = material("Iris pardo", "68444a")
-linea = material("Pestañas y cejas", "301f2a")
-luz = material("Reflejo", "fef8e9")
+iris = material("Iris pardo", "235059")
+linea = material("Pestañas y cejas", "222130")
+luz = material("Reflejo", "fff7e7")
+iris_luz = material("Reflejo turquesa del iris", "4f948d")
+linea_boca = material("Línea cálida de la boca", "9b5257")
 
 
 def ancla(nombre, padre=None, pos=(0, 0, 0)):
@@ -140,39 +142,52 @@ def trazo(nombre, padre, puntos, grosor, acabado):
 
 
 def mechon(nombre, padre, puntos, acabado):
-    """Mechón con sección ovalada que sigue la dirección del peinado."""
+    """Sección ovalada y transición curva desde la raíz hasta la punta."""
+    claves = puntos
+    puntos = []
+    for i, (b, c) in enumerate(zip(claves, claves[1:])):
+        a, d = claves[max(0, i-1)], claves[min(len(claves)-1, i+2)]
+        for paso in range(4):
+            t = paso / 4
+            q = tuple(.5*(2*vb + (-va+vc)*t + (2*va-5*vb+4*vc-vd)*t*t
+                       + (-va+3*vb-3*vc+vd)*t*t*t) for va,vb,vc,vd in zip(a,b,c,d))
+            puntos.append((*q[:3],max(.0006,q[3]),max(.0006,q[4])))
+    puntos.append(claves[-1])
+    n = 12
     vertices, caras = [], []
     for i, (x, y, z, ancho, fondo) in enumerate(puntos):
         previo = Vector(puntos[max(0, i - 1)][:3])
         proximo = Vector(puntos[min(len(puntos) - 1, i + 1)][:3])
         eje = (proximo - previo).normalized()
-        lateral = eje.cross(Vector((0, 1, 0))).normalized()
+        ref = Vector((0, 1, 0)) if abs(eje.y) < .96 else Vector((1, 0, 0))
+        lateral = eje.cross(ref).normalized()
         profundo = eje.cross(lateral).normalized()
-        for j in range(8):
-            a = math.tau * j / 8
+        for j in range(n):
+            a = math.tau * j / n
             vertices.append(Vector((x, y, z)) + lateral * (math.cos(a) * ancho)
                             + profundo * (math.sin(a) * fondo))
     for i in range(len(puntos) - 1):
-        for j in range(8):
-            a, b = i * 8 + j, i * 8 + (j + 1) % 8
-            caras.append((a, b, b + 8, a + 8))
-    caras.append(tuple(range(7, -1, -1)))
-    caras.append(tuple(range(len(vertices) - 8, len(vertices))))
+        for j in range(n):
+            a, b = i * n + j, i * n + (j + 1) % n
+            caras.append((a, b, b + n, a + n))
+    caras.append(tuple(range(n-1, -1, -1)))
+    caras.append(tuple(range(len(vertices)-n, len(vertices))))
     return malla(nombre, padre, vertices, caras, acabado)
 
 
 torso = ancla("Torso")
 volumen("Gabardina entallada", torso, [
-    (.79, 0, -.01, .174, .114), (.855, 0, -.008, .161, .102),
-    (1.014, 0, 0, .147, .093), (1.16, 0, .003, .181, .109),
-    (1.242, 0, .004, .197, .097), (1.278, 0, -.012, .152, .078),
-    (1.319, 0, -.006, .068, .064),
-], lienzo, forma=.79)
+    (.765, 0, -.019, .157, .093), (.790, 0, -.014, .169, .104),
+    (.860, 0, -.010, .166, .107), (.958, 0, 0, .148, .094),
+    (1.035, 0, 0, .143, .096), (1.142, 0, .003, .172, .109),
+    (1.202, 0, .004, .183, .103), (1.249, 0, -.003, .170, .087),
+    (1.284, 0, -.006, .121, .068), (1.319, 0, -.006, .068, .048),
+], lienzo, lados=32, forma=.96)
 volumen("Cinto", torso, [(1.009, 0, 0, .151, .101), (1.056, 0, 0, .151, .103)], cuero, forma=.74)
 placa("Hebilla", torso, (-.013, .109, 1.032), (.070, .025, .052), metal, .007)
 placa("Centro de la hebilla", torso, (-.013, .123, 1.032), (.043, .006, .028), cuero)
 for lado in [-1, 1]:
-    trazo("Costura de faldón", torso, [(lado*.095,.085,.818),(lado*.107,.083,.924),(lado*.12,.071,1.001)], .005, tela)
+    trazo("Costura de faldón", torso, [(lado*.098,.077,.795),(lado*.112,.075,.862),(lado*.110,.068,.927),(lado*.115,.065,.999)], .0042, tela)
     placa("Bolsa de cuero", torso, (lado*.13,-.06,.974), (.085,.098,.125), cuero, .014)
     placa("Cierre de bolsa", torso, (lado*.13,-.113,.99), (.087,.03,.035), cuero_luz)
 trazo("Solapa", torso, [(-.060,.089,1.273),(-.032,.115,1.19),(.019,.116,1.153),(.035,.104,1.064)], .013, tela)
@@ -186,62 +201,150 @@ mechon("Caída del pañuelo", torso, [
     (-.083,.111,1.168,.003,.004)
 ], bufanda_sombra)
 bulbo("Morral", torso, (.009,-.126,1.126), (.104,.077,.15), cuero)
+mechon("Punta larga detrás del pañuelo", torso, [
+    (.020,-.046,1.337,.037,.013),(.064,-.090,1.282,.041,.014),
+    (.108,-.155,1.196,.039,.011),(.137,-.193,1.137,.032,.010),
+    (.157,-.222,1.112,.002,.003)
+],bufanda)
+mechon("Segunda punta del pañuelo", torso, [
+    (.006,-.057,1.322,.025,.011),(-.029,-.118,1.252,.031,.013),
+    (-.068,-.177,1.215,.020,.009),(-.094,-.194,1.191,.002,.001)
+],bufanda_sombra)
 placa("Tapa de morral", torso, (.009,-.186,1.2), (.188,.042,.108), cuero_luz, .021)
 trazo("Correa diagonal", torso, [(.128,.074,1.253),(.073,.116,1.178),(-.012,.118,1.097),(-.091,.098,1.03)], .015, cuero_luz)
 
-volumen("Cuello", torso, [(1.332,0,0,.045,.043),(1.428,0,.008,.045,.038)], piel)
-volumen("Rostro masculino", torso, [
-    (1.368,0,.030,.028,.032),(1.387,0,.025,.052,.042),(1.416,0,.011,.078,.066),
-    (1.462,0,.006,.093,.077),(1.508,0,.004,.099,.080),(1.553,0,-.003,.095,.080),
-    (1.599,0,-.006,.081,.068),(1.620,0,-.010,.051,.049)
-], piel, lados=32)
-mechon("Perfil nasal", torso, [(0,.078,1.514,.010,.009),(0,.09,1.477,.014,.012),(0,.085,1.47,.011,.009)], piel)
-trazo("Boca", torso, [(-.027,.060,1.441),(-.009,.069,1.443),(.013,.069,1.443),(.027,.060,1.445)], .0026, piel_sombra)
+# Cara original del juego: mentón definido, frente amplia y ojos dibujados
+# sobre la curvatura real de la cara, no esferas salientes.
+perfil = [
+    (1.347,0,.027,.016,.022),(1.363,0,.032,.040,.035),
+    (1.385,0,.026,.065,.047),(1.412,0,.014,.087,.062),
+    (1.449,0,.009,.102,.074),(1.484,0,.005,.109,.082),
+    (1.520,0,.000,.112,.087),(1.555,0,-.004,.108,.088),
+    (1.590,0,-.008,.098,.083),(1.619,0,-.012,.081,.068),
+    (1.642,0,-.014,.047,.042),(1.650,0,-.015,.013,.020)
+]
+volumen("Cuello", torso, [(1.310,0,0,.047,.042),(1.365,0,.008,.046,.043),
+                        (1.409,0,.008,.046,.041)], piel)
+volumen("Rostro estilizado", torso, perfil, piel, lados=48, forma=.88)
+
+def frente(x, z):
+    for a, b in zip(perfil, perfil[1:]):
+        if a[0] <= z <= b[0]:
+            t = (z - a[0]) / (b[0] - a[0])
+            _, _, y, rx, ry = [v + (w - v) * t for v, w in zip(a, b)]
+            seno = max(.0, 1 - min(.999, abs(x) / rx) ** (2 / .88)) ** .5
+            return y + ry * seno ** .88
+    raise ValueError(z)
+
+def parche(nombre, contorno, centro, acabado, relieve):
+    n = len(contorno)
+    tra = [centro] + [(centro[0]+(x-centro[0])*k/4, centro[1]+(z-centro[1])*k/4)
+                       for k in range(1,5) for x,z in contorno]
+    vertices = [(x, frente(x,z)+relieve, z) for x,z in tra]
+    caras = [(0,i+1,(i+1)%n+1) for i in range(n)]
+    for k in range(3):
+        for i in range(n):
+            j=(i+1)%n
+            a,b = 1+k*n+i,1+k*n+j
+            caras.extend([(a,a+n,b+n),(a,b+n,b)])
+    # El frente está en +Y, así que se comprueba la orientación en XZ.
+    area = sum(x1*z2-x2*z1 for (x1,z1),(x2,z2) in zip(contorno,contorno[1:]+contorno[:1]))
+    if area > 0:
+        caras = [tuple(reversed(c)) for c in caras]
+    return malla(nombre,torso,vertices,caras,acabado)
+
+def disco(nombre, x, z, rx, rz, acabado, relieve):
+    contorno = [(x+rx*math.cos(i*math.tau/28),z+rz*math.sin(i*math.tau/28)) for i in range(28)]
+    return parche(nombre,contorno,(x,z),acabado,relieve)
+
+def linea_cara(nombre, puntos, grosor, acabado, relieve=.0025):
+    return trazo(nombre,torso,[(x,frente(x,z)+relieve,z) for x,z in puntos],grosor,acabado)
+
 for lado in [-1, 1]:
-    bulbo("Oreja", torso, (lado*.092, .003, 1.479), (.016,.021,.032), piel)
-    bulbo("Interior de oreja", torso, (lado*.102,.012,1.48), (.008,.011,.018), piel_sombra)
-    blanco = bulbo("Ojo", torso, (lado*.040,.077,1.505), (.027,.011,.015), ojo)
-    blanco.rotation_euler.z = -lado*.27
-    bulbo("Iris", torso, (lado*.036,.087,1.504), (.010,.005,.013), iris)
-    bulbo("Pupila", torso, (lado*.036,.091,1.504), (.005,.003,.009), linea)
-    bulbo("Brillo del ojo", torso, (lado*.034,.094,1.510), (.003,.0016,.004), luz)
-    trazo("Párpado superior", torso, [(lado*.015,.086,1.507),(lado*.039,.089,1.520),(lado*.067,.069,1.512)], .0034, linea)
-    trazo("Ceja", torso, [(lado*.018,.083,1.535),(lado*.043,.082,1.543),(lado*.069,.065,1.544)], .004, cabello)
-volumen("Masa del cabello", torso, [
-    (1.478,0,-.042,.096,.052),(1.551,0,-.028,.108,.076),(1.609,-.006,-.012,.105,.088),
-    (1.657,-.012,-.006,.080,.068),(1.69,-.019,-.019,.042,.032),(1.70,-.021,-.020,.012,.013)
-], cabello, lados=28)
-for lado in [-1, 1]:
-    mechon("Patilla", torso, [
-        (lado*.091,.009,1.605,.025,.029),(lado*.102,.026,1.562,.021,.025),
-        (lado*.099,.019,1.511,.015,.013),(lado*.092,.028,1.472,.001,.003)
-    ], cabello)
-for i, puntos in enumerate([
-    [(.04,.015,1.675,.029,.026),(.017,.064,1.655,.037,.025),(-.029,.092,1.599,.026,.020),(-.067,.071,1.538,.001,.002)],
-    [(.031,.026,1.678,.019,.017),(.051,.073,1.631,.032,.026),(.078,.071,1.596,.026,.018),(.086,.051,1.55,.001,.002)],
-    [(.014,.023,1.687,.027,.021),(-.021,.046,1.653,.033,.021),(-.067,.071,1.618,.026,.016),(-.098,.038,1.553,.001,.001)],
-    [(-.020,-.014,1.688,.022,.016),(-.051,.015,1.670,.026,.019),(-.088,.045,1.618,.026,.014),(-.105,.024,1.575,.001,.001)],
-    [(-.012,-.040,1.675,.020,.014),(.023,-.060,1.655,.035,.019),(.060,-.079,1.609,.025,.015),(.084,-.070,1.549,.002,.002)]
-]):
-    mechon("Mechón peinado", torso, puntos, mecha if i in [1, 2] else cabello)
+    def espejo(puntos):
+        return [(lado*x,z) for x,z in puntos]
+    bulbo("Oreja",torso,(lado*.105,.004,1.456),(.017,.022,.032),piel)
+    bulbo("Pliegue de oreja",torso,(lado*.113,.023,1.457),(.009,.0035,.016),piel_sombra)
+    contorno = espejo([(.014,1.480),(.024,1.495),(.042,1.503),(.059,1.505),
+                       (.075,1.502),(.086,1.497),(.079,1.482),(.065,1.473),
+                       (.045,1.469),(.028,1.472)])
+    parche("Blanco almendrado",contorno,(lado*.047,1.487),ojo,.0024)
+    disco("Iris exterior",lado*.048,1.487,.0145,.017,iris,.0039)
+    disco("Color del iris",lado*.048,1.483,.0116,.0128,iris_luz,.0048)
+    disco("Pupila",lado*.047,1.490,.0061,.0108,linea,.0063)
+    disco("Reflejo principal",lado*.044,1.495,.004,.0045,luz,.008)
+    disco("Reflejo secundario",lado*.054,1.479,.002,.0022,luz,.008)
+    linea_cara("Pestaña superior",espejo([(.014,1.481),(.024,1.495),(.042,1.503),
+               (.062,1.505),(.078,1.501),(.087,1.496)]),.0033,linea,.005)
+    linea_cara("Pestaña exterior",espejo([(.085,1.496),(.092,1.501)]),.0029,linea,.004)
+    linea_cara("Párpado inferior",espejo([(.033,1.470),(.052,1.469),(.070,1.477)]),.0015,piel_sombra)
+    frente_ceja = espejo([(.017,1.518),(.033,1.524),(.056,1.531),(.078,1.528),
+                          (.074,1.523),(.052,1.522),(.026,1.514)])
+    parche("Ceja afilada",frente_ceja,(lado*.044,1.522),cabello,.0035)
+
+mechon("Nariz",torso,[(0,.083,1.481,.006,.0035),(0,.088,1.449,.010,.007),
+       (0,.083,1.442,.008,.0045)],piel)
+linea_cara("Sombra de nariz",[(.002,1.440),(.010,1.442)],.0019,piel_sombra,.006)
+linea_cara("Boca", [(-.027,1.411),(-.010,1.410),(.009,1.410),(.023,1.413)],.0018,linea_boca)
+linea_cara("Labio inferior",[(-.014,1.401),(0,1.399),(.012,1.402)],.0015,piel_sombra)
+
+# Gorro de pelo con nacimiento alto al frente y nuca baja, sin atravesar la cara.
+def casco_cabello():
+    vertices = []
+    n = 44
+    for k in range(10):
+        t = k / 10
+        for j in range(n):
+            a = j * math.tau / n
+            c,s = math.cos(a),math.sin(a)
+            z_borde = 1.484 + .102 * max(0,s) ** .68 + .010 * c * max(0,s)
+            arco = math.pi * t / 2
+            vertices.append((.123*c*math.cos(arco) - .009*t,
+                             -.010 + .104*s*math.cos(arco), z_borde+(1.704-z_borde)*math.sin(arco)))
+    vertices.append((-.010,-.010,1.704))
+    caras = [(j+k*n,(j+1)%n+k*n,(j+1)%n+(k+1)*n,j+(k+1)*n)
+             for k in range(9) for j in range(n)]
+    caras += [(9*n+j,9*n+(j+1)%n,10*n) for j in range(n)]
+    obj=malla("Base curva del cabello",torso,vertices,caras,cabello)
+    for cara in obj.data.polygons:
+        cara.use_smooth=True
+casco_cabello()
+
+for puntos, acabado in [
+    ([(.044,.022,1.683,.027,.015),(.018,.069,1.674,.045,.018),(-.025,.098,1.622,.040,.016),(-.052,.097,1.575,.027,.014),(-.068,.071,1.511,.001,.001)],cabello),
+    ([(.047,.008,1.692,.026,.016),(.020,.056,1.686,.030,.016),(-.032,.095,1.654,.038,.015),(-.078,.088,1.611,.029,.016),(-.108,.053,1.548,.001,.001)],cabello),
+    ([(.018,-.012,1.692,.026,.016),(-.027,.024,1.687,.035,.016),(-.081,.063,1.650,.027,.018),(-.112,.048,1.604,.019,.010),(-.128,.019,1.539,.001,.001)],cabello),
+    ([(.047,.014,1.685,.022,.016),(.068,.055,1.663,.031,.016),(.088,.080,1.615,.026,.014),(.095,.068,1.568,.016,.010),(.081,.062,1.517,.001,.001)],cabello),
+    ([(.071,-.030,1.668,.024,.021),(.101,.025,1.629,.028,.020),(.118,.027,1.566,.021,.017),(.116,.022,1.510,.014,.012),(.101,.037,1.463,.001,.002)],cabello),
+    ([(-.070,-.032,1.666,.029,.018),(-.114,.005,1.614,.022,.016),(-.121,.021,1.551,.020,.014),(-.116,.027,1.498,.013,.012),(-.105,.038,1.461,.001,.002)],cabello),
+    ([(-.040,-.050,1.683,.026,.018),(-.069,-.083,1.653,.040,.020),(-.091,-.101,1.601,.032,.016),(-.119,-.072,1.529,.001,.002)],cabello),
+    ([(.044,-.050,1.674,.036,.018),(.076,-.097,1.625,.039,.018),(.085,-.103,1.563,.025,.015),(.109,-.086,1.502,.001,.002)],cabello),
+    ([(.009,-.049,1.686,.036,.017),(-.007,-.097,1.641,.047,.019),(.004,-.117,1.572,.039,.017),(.034,-.087,1.496,.001,.002)],cabello),
+    ([(-.032,-.035,1.673,.021,.015),(-.053,-.045,1.688,.018,.012),(-.079,-.048,1.703,.012,.008),(-.112,-.060,1.696,.001,.001)],cabello),
+    ([(.079,-.041,1.632,.025,.016),(.109,-.054,1.597,.022,.014),(.128,-.078,1.574,.012,.008),(.151,-.091,1.567,.001,.001)],cabello),
+    ([(-.073,-.057,1.618,.027,.017),(-.097,-.066,1.564,.024,.014),(-.121,-.081,1.531,.016,.010),(-.143,-.087,1.526,.001,.001)],cabello),
+    ([(.007,.012,1.692,.009,.008),(-.030,.050,1.685,.018,.010),(-.069,.079,1.652,.013,.009),(-.094,.073,1.624,.001,.001)],mecha),
+]:
+    mechon("Cabello en capas",torso,puntos,acabado)
 
 for lado, inicial in [(-1, "I"), (1, "D")]:
     brazo = ancla("Brazo_" + inicial, torso, (lado*.166,0,1.251))
-    volumen("Manga superior", brazo, [(-.278,0,0,.048,.046),(-.174,0,0,.058,.054),
-            (-.060,lado*.008,0,.071,.065),(.026,0,-.01,.064,.056)], tela, forma=.83)
+    volumen("Manga superior", brazo, [(-.288,0,0,.022,.023),(-.265,0,0,.043,.042),(-.224,0,0,.045,.045),
+            (-.151,0,0,.050,.050),(-.066,lado*.007,0,.063,.061),
+            (-.024,lado*.005,-.002,.061,.055),(.012,0,-.009,.049,.046),(.033,0,-.010,.022,.025)], tela, forma=.83)
     codo = ancla("Codo_" + inicial, brazo, (0,0,-.257))
-    volumen("Manga inferior", codo, [(-.205,0,0,.037,.040),(-.135,0,0,.045,.042),
-            (-.053,0,0,.050,.049),(.031,0,0,.047,.046)], tela)
+    volumen("Manga inferior", codo, [(-.211,0,0,.035,.035),(-.157,0,0,.040,.040),
+            (-.095,0,0,.043,.043),(-.026,0,0,.044,.043),(.014,0,0,.043,.042),(.038,0,0,.022,.024)], tela)
     volumen("Brazal", codo, [(-.229,0,0,.042,.044),(-.181,0,0,.042,.045),(-.16,0,0,.047,.046)], cuero)
     bulbo("Mano", codo, (0,.006,-.266), (.030,.026,.052), piel)
     bulbo("Pulgar", codo, (-lado*.023,.022,-.245), (.014,.017,.033), piel)
 
     pierna = ancla("Pierna_" + inicial, None, (lado*.090,0,.858))
-    volumen("Muslo", pierna, [(-.429,0,0,.049,.048),(-.328,0,0,.060,.065),
-            (-.146,0,0,.074,.080),(.028,0,0,.078,.087)], pantalon, forma=.83)
+    volumen("Muslo", pierna, [(-.453,0,0,.024,.025),(-.419,0,0,.049,.047),(-.378,0,0,.051,.052),
+            (-.299,0,0,.057,.061),(-.146,0,0,.071,.076),(.028,0,0,.075,.083)], pantalon, forma=.83)
     rodilla = ancla("Rodilla_" + inicial, pierna, (0,0,-.398))
-    volumen("Pantorrilla", rodilla, [(-.330,0,0,.046,.047),(-.221,0,-.008,.051,.055),
-            (-.101,0,0,.059,.066),(.031,0,0,.05,.05)], pantalon)
+    volumen("Pantorrilla", rodilla, [(-.330,0,0,.044,.043),(-.245,0,-.008,.047,.051),
+            (-.130,0,-.008,.055,.061),(-.060,0,0,.055,.056),(.008,0,0,.050,.051),(.047,0,0,.027,.027)], pantalon)
     bota = ancla("Bota_" + inicial, rodilla, (0,0,-.460))
     volumen("Piel de bota", bota, [(0,0,.046,.061,.118),(.020,0,.048,.066,.123),
             (.060,0,.052,.064,.114),(.100,0,.029,.055,.083),
@@ -251,32 +354,65 @@ for lado, inicial in [(-1, "I"), (1, "D")]:
     for z in [.103,.127,.149]:
         trazo("Cordón", bota, [(-.023,.052,z),(.007,.057,z+.010),(.023,.049,z+.014)], .0034, cuero_luz)
 
+# Agrupar superficies del mismo acabado bajo el mismo pivote. No se
+# combinan las partes móviles, así que se conservan los nodos de la carrera.
+grupos = {}
+for obj in list(scene.objects):
+    if obj.type == "MESH":
+        key = (obj.parent, obj.data.materials[0])
+        grupos.setdefault(key, []).append(obj)
+for objetos in grupos.values():
+    if len(objetos) < 2:
+        continue
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objetos:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objetos[0]
+    bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.join()
+
 salida = Path(__file__).with_name("aventurero.glb")
-bpy.ops.export_scene.gltf(filepath=str(salida), export_format="GLB", export_animations=False)
+bpy.ops.export_scene.gltf(filepath=str(salida), export_format="GLB", export_animations=False, export_materials="EXPORT")
 
 if os.getenv("AOW_VISTA_PREVIA"):
     def orientar(obj, destino):
         obj.rotation_euler = (Vector(destino) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
-    bpy.ops.object.camera_add(location=(2.18, 4.25, 1.87))
+    bpy.ops.object.camera_add(location=(1.30, 4.25, 1.50))
     camara = bpy.context.object
     orientar(camara, (0,0,.88))
     camara.data.type = "ORTHO"
     camara.data.ortho_scale = 2.04
     scene.camera = camara
-    for posicion, energia, tamano in [((2,4,4),480,4),((-3,2,3),290,3),((1,-3,3),390,3)]:
+    for posicion, energia, tamano in [((2,4,4),390,4),((-3,2,3),220,3),((1,-3,3),330,3)]:
         bpy.ops.object.light_add(type="AREA", location=posicion)
         lampara = bpy.context.object
         lampara.data.energy = energia
         lampara.data.shape = "DISK"
         lampara.data.size = tamano
         orientar(lampara, (0,0,.9))
-    scene.world.color = (.16,.20,.24)
+    scene.world.color = (.19,.24,.31)
+    scene.view_settings.view_transform = "Standard"
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 24
+    scene.cycles.samples = 72
     scene.cycles.use_denoising = False
     scene.render.resolution_x = 576
     scene.render.resolution_y = 640
     scene.render.resolution_percentage = 100
     scene.render.filepath = os.getenv("AOW_VISTA_PREVIA")
     bpy.ops.render.render(write_still=True)
+    if os.getenv("AOW_RETRATO"):
+        camara.location = (.19,2,1.55)
+        orientar(camara, (0,0,1.493))
+        camara.data.ortho_scale = .59
+        scene.render.resolution_x = scene.render.resolution_y = 640
+        scene.render.filepath = os.getenv("AOW_RETRATO")
+        bpy.ops.render.render(write_still=True)
+    if os.getenv("AOW_ESPALDA"):
+        camara.location = (1.62,-4.30,1.56)
+        orientar(camara, (0,0,.88))
+        camara.data.ortho_scale = 2.04
+        scene.render.resolution_x = 576
+        scene.render.resolution_y = 640
+        scene.render.filepath = os.getenv("AOW_ESPALDA")
+        bpy.ops.render.render(write_still=True)
