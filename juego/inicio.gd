@@ -1,5 +1,7 @@
 extends Node
 
+const LogoZaskar = preload("res://interfaz/recursos/zaskar.png")
+
 const Piso = preload("res://mundo/piso.gd")
 const Geo = preload("res://mundo/geografia.gd")
 const Jugador = preload("res://juego/jugador.gd")
@@ -25,7 +27,29 @@ func _ready() -> void:
 	add_child(lienzo)
 	ajustes.merge(Datos.leer(Datos.AJUSTES), true)
 	aplicar_ajustes()
-	menu()
+	mostrar_arranque()
+
+func mostrar_arranque() -> void:
+	var fondo := ColorRect.new()
+	panel = fondo
+	fondo.color = Color.BLACK
+	lienzo.add_child(fondo)
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var logo := TextureRect.new()
+	logo.texture = LogoZaskar
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.modulate.a = 0.0
+	fondo.add_child(logo)
+	logo.set_anchor(SIDE_LEFT, 0.19)
+	logo.set_anchor(SIDE_RIGHT, 0.81)
+	logo.set_anchor(SIDE_BOTTOM, 1.0)
+	await get_tree().process_frame
+	var animacion := create_tween().set_trans(Tween.TRANS_SINE)
+	animacion.tween_property(logo, "modulate:a", 1.0, 0.5)
+	animacion.tween_interval(2.0)
+	animacion.tween_property(logo, "modulate:a", 0.0, 0.5)
+	animacion.tween_callback(menu)
 
 func limpiar() -> void:
 	if is_instance_valid(panel):
@@ -156,10 +180,11 @@ func crear_hud() -> void:
 		hud.add_child(controles)
 		controles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 		controles.offset_left = -145
-		controles.offset_top = -290 if jugador.creativo else -152
+		controles.offset_top = -338 if jugador.creativo else -200
 		controles.offset_right = -14
 		controles.offset_bottom = -12
 		tocar_boton(controles, "Pausar", pausa)
+		tocar_boton(controles, "Cambiar vista", jugador.cambiar_vista)
 		tocar_boton(controles, "Subir" if jugador.creativo else "Saltar", func() -> void: jugador.tocar_salto = true, func() -> void: jugador.tocar_salto = false)
 		tocar_boton(controles, "Correr", func() -> void: jugador.tocar_correr = true, func() -> void: jugador.tocar_correr = false)
 		if jugador.creativo:
@@ -202,7 +227,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 			pausa()
 	if get_tree().paused or movil:
 		return
-	if evento is InputEventMouseMotion:
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.physical_keycode == KEY_V:
+		jugador.cambiar_vista()
+	elif evento is InputEventMouseMotion:
 		jugador.mirar(evento.relative)
 	elif evento is InputEventMouseButton and evento.pressed:
 		if evento.button_index == MOUSE_BUTTON_LEFT:
@@ -218,7 +245,7 @@ func editar(delta: float) -> void:
 	var consulta := PhysicsRayQueryParameters3D.create(desde, desde - camara.global_basis.z * 24.0)
 	consulta.exclude = [jugador.get_rid()]
 	var resultado := jugador.get_world_3d().direct_space_state.intersect_ray(consulta)
-	if not resultado.is_empty() and desde.distance_to(resultado.position) > 5.0:
+	if not resultado.is_empty() and jugador.vista.global_position.distance_to(resultado.position) > 5.0 and jugador.vista.global_position.distance_to(resultado.position) <= 24.0:
 		piso.editar(resultado.position, delta)
 
 func pausa() -> void:
@@ -230,12 +257,16 @@ func pausa() -> void:
 		tactil.reiniciar()
 	ventana("Pausa", "Primer piso")
 	boton("Continuar", reanudar)
+	var cambiar := boton("Vista: " + jugador.nombre_vista(), func() -> void:
+		jugador.cambiar_vista()
+		pausa())
+	cambiar.tooltip_text = "Alternar entre primera y tercera persona"
 	var aviso := etiqueta("", 16)
 	boton("Guardar", func() -> void: aviso.text = "Partida guardada" if guardar() else "No se pudo guardar la partida")
 	boton("Configuración", configuracion)
 	boton("Regresar al menú", salir_mundo)
 	if not movil:
-		etiqueta("WASD · Espacio · Mayús · Esc", 16)
+		etiqueta("WASD · Espacio · Mayús · Esc · V: cambiar vista", 16)
 		if jugador.creativo:
 			etiqueta("Volar: Espacio/Ctrl · Editar: clic izq./der.", 16)
 

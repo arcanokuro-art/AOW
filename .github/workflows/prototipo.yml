@@ -15,7 +15,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plataforma: [Linux, Android]
+        include:
+          - plataforma: Linux
+            plantilla: linux_release.x86_64
+            extension: deb
+          - plataforma: Android
+            plantilla: android_debug.apk
+            extension: apk
+          - plataforma: Windows
+            plantilla: windows_release_x86_64.exe
+            extension: exe
     env:
       GODOT: 4.5.1
     steps:
@@ -31,11 +40,7 @@ jobs:
           echo /tmp/motor >> "$GITHUB_PATH"
           destino="$HOME/.local/share/godot/export_templates/${GODOT}.stable"
           mkdir -p "$destino"
-          if [[ "${{ matrix.plataforma }}" == Linux ]]; then
-            unzip -oj /tmp/plantillas.tpz templates/linux_release.x86_64 -d "$destino"
-          else
-            unzip -oj /tmp/plantillas.tpz templates/android_debug.apk -d "$destino"
-          fi
+          unzip -oj /tmp/plantillas.tpz "templates/${{ matrix.plantilla }}" -d "$destino"
           mkdir -p dist
       - uses: actions/setup-java@v4
         if: matrix.plataforma == 'Android'
@@ -78,7 +83,7 @@ jobs:
           godot --headless --export-release Linux dist/ascension-of-worlds
           bash exportacion/debian.sh dist/ascension-of-worlds dist/AOW-Prueba-Linux.deb
           dpkg-deb -x dist/AOW-Prueba-Linux.deb /tmp/aow-instalado
-          /tmp/aow-instalado/usr/games/ascension-of-worlds --headless --quit-after 3
+          /tmp/aow-instalado/usr/games/ascension-of-worlds --headless --quit-after 240
       - name: Exportar y verificar el APK
         if: matrix.plataforma == 'Android'
         run: |
@@ -87,8 +92,13 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump permissions dist/AOW-Prueba-Android.apk > /tmp/permisos-aow
           cat /tmp/permisos-aow
           if grep -Fq 'android.permission.INTERNET' /tmp/permisos-aow; then exit 1; fi
+      - name: Exportar y comprobar Windows portátil
+        if: matrix.plataforma == 'Windows'
+        run: |
+          godot --headless --export-release Windows dist/AOW-Prueba-Windows.exe
+          file dist/AOW-Prueba-Windows.exe | grep -F 'PE32+'
       - uses: actions/upload-artifact@v4
         with:
           name: AOW-Prueba-${{ matrix.plataforma }}
-          path: dist/AOW-Prueba-${{ matrix.plataforma }}.${{ matrix.plataforma == 'Linux' && 'deb' || 'apk' }}
+          path: dist/AOW-Prueba-${{ matrix.plataforma }}.${{ matrix.extension }}
           if-no-files-found: error

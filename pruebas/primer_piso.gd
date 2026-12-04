@@ -17,10 +17,26 @@ func comprobar(condicion: bool, descripcion: String) -> void:
 func probar() -> void:
 	var inicio = Escena.instantiate()
 	root.add_child(inicio)
+	comprobar(inicio.panel.color == Color.BLACK and inicio.banda == null, "Inicio con logotipo sobre negro")
+	var espera := create_timer(4.0)
+	while inicio.banda == null and espera.time_left > 0.0:
+		await process_frame
+	if inicio.banda == null:
+		push_error("El menú debe aparecer después del logotipo")
+		quit(1)
+		return
 	comprobar(inicio.banda.get_child(2).text == "Iniciar prueba", "Menú principal en español")
 	inicio.comenzar({"semilla": 812, "creativo": false})
 	var piso = inicio.piso
 	var jugador = inicio.jugador
+	comprobar(is_equal_approx(jugador.get_child(0).shape.height, 1.70), "Altura de 170 cm")
+	comprobar(jugador.camara.get_parent() == jugador.vista and not jugador.avatar.visible, "Primera persona inicial")
+	jugador.cambiar_vista()
+	comprobar(jugador.camara.get_parent() == jugador.brazo and jugador.avatar.visible, "Tercera persona")
+	await physics_frame
+	await physics_frame
+	jugador.cambiar_vista()
+	comprobar(jugador.camara.get_parent() == jugador.vista and not jugador.avatar.visible, "Regreso a primera persona")
 	comprobar(Geo.RADIO * 2 == 100000.0 and Geo.TECHO - Geo.FONDO == 6010.0, "Dimensiones del piso")
 	comprobar(Geo.ROCA_MADRE - Geo.FONDO == 10.0, "Intervalo de roca madre")
 	comprobar(piso.geo.altura(Vector2(123, 456)) == Geo.new(812).altura(Vector2(123, 456)), "Semilla determinista")
