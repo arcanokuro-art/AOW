@@ -77,8 +77,9 @@ func probar() -> void:
 	await probar_teclado_y_apoyo(jugador)
 	await probar_carrera(inicio, jugador)
 	var avatar = jugador.avatar
-	comprobar(is_instance_valid(avatar.esqueleto) and avatar.indices_huesos.size() == 11,
-		"El avatar tiene los once huesos que usa la animación")
+	comprobar(is_instance_valid(avatar.esqueleto) and avatar.indices_huesos.size() in [11, 13],
+		"El avatar anima todos los pivotes del esqueleto (incluye las muñecas si están presentes)")
+	comprobar(not avatar.indices_huesos.has(-1), "Cada pivote animado tiene su hueso correspondiente")
 	var indice_codo: int = avatar.esqueleto.find_bone("Rig_Codo_I")
 	comprobar(indice_codo >= 0, "El codo izquierdo está enlazado a la malla")
 	var zonas: Array[int] = []
@@ -110,6 +111,7 @@ func probar() -> void:
 	comprobar(not codo_previo.is_equal_approx(avatar.esqueleto.get_bone_global_pose(indice_codo)),
 		"La pose del codo cambia al correr y deforma la manga")
 	comprobar(avatar.carrera > 0.9 and avatar.torso.rotation.x < -0.14, "Al correr cambia la postura")
+	comprobar_ciclos_avatar(avatar)
 	jugador.position = Vector3(-1920, 400, -740)
 	piso.actualizar(jugador)
 	for i in 25:
@@ -161,6 +163,65 @@ func probar() -> void:
 	print("Primer piso: %d fallos." % fallos)
 	quit(1 if fallos else 0)
 
+
+# Muestrea dos ciclos a la velocidad real de cada marcha con base fija; el avance
+# del pie en el espacio local debe cancelar el avance del cuerpo en el mundo.
+func comprobar_ciclos_avatar(avatar) -> void:
+	var paso_fijo := 1.0 / 120.0
+	for corre: bool in [false, true]:
+		var rapidez := 5.4 if corre else 2.4
+		avatar.fase = 0.0
+		avatar.intensidad = 1.0
+		avatar.carrera = float(corre)
+		avatar.animar(0.0, Vector3.FORWARD * rapidez, corre, true)
+		var vuelo := 0
+		var doble_apoyo := 0
+		var deriva := 0.0
+		var penetracion := 0.0
+		var salto := 0.0
+		var anterior := Vector3.ZERO
+		var ultimo_z := [0.0, 0.0]
+		var ultimo_talon := [false, false]
+		var ultimos_apoyos := [false, false]
+		for fotograma in 185:
+			avatar.animar(paso_fijo, Vector3.FORWARD * rapidez, corre, true)
+			var apoyos: int = int(avatar.apoyados[0]) + int(avatar.apoyados[1])
+			vuelo += int(apoyos == 0)
+			doble_apoyo += int(apoyos == 2)
+			for i in 2:
+				var bota: Node3D = avatar.botas[i]
+				var talon: Vector3 = avatar.to_local(bota.to_global(Vector3(0.0, 0.0, 0.07)))
+				var punta: Vector3 = avatar.to_local(bota.to_global(Vector3(0.0, 0.0, -0.16)))
+				var sobre_talon := talon.y <= punta.y + 0.0001
+				var contacto := talon if sobre_talon else punta
+				if i == 0:
+					var pie: Vector3 = avatar.to_local(bota.global_position)
+					if fotograma > 0:
+						salto = maxf(salto, anterior.distance_to(pie))
+					anterior = pie
+				if avatar.apoyados[i]:
+					penetracion = maxf(penetracion, absf(contacto.y))
+					if ultimos_apoyos[i] and ultimo_talon[i] == sobre_talon:
+						deriva = maxf(deriva, absf(contacto.z - float(ultimo_z[i]) - paso_fijo * rapidez))
+				ultimo_z[i] = contacto.z
+				ultimo_talon[i] = sobre_talon
+				ultimos_apoyos[i] = avatar.apoyados[i]
+		var modo := "carrera" if corre else "marcha"
+		comprobar(deriva < 0.012 and penetracion < 0.009, "Talón y punta fijan el apoyo en " + modo + " (deriva/altura " + str(Vector2(deriva, penetracion)) + ")")
+		comprobar(salto < 0.09, "La bota no da saltos entre fotogramas en " + modo + " (" + str(salto) + ")")
+		comprobar(vuelo > 0 and doble_apoyo == 0 if corre else vuelo == 0 and doble_apoyo > 0,
+			"La " + modo + " distingue fase aérea de doble apoyo")
+	if avatar.indices_huesos.size() == 13:
+		var izquierda: int = avatar.esqueleto.find_bone("Rig_Mano_I")
+		var derecha: int = avatar.esqueleto.find_bone("Rig_Mano_D")
+		comprobar(izquierda >= 0 and derecha >= 0, "Los dos huesos de la muñeca están enlazados")
+		if izquierda >= 0 and derecha >= 0:
+			var pose_i: Transform3D = avatar.esqueleto.get_bone_pose(izquierda)
+			var pose_d: Transform3D = avatar.esqueleto.get_bone_pose(derecha)
+			avatar.animar(0.10, Vector3.FORWARD * 5.4, true, true)
+			comprobar(not pose_i.is_equal_approx(avatar.esqueleto.get_bone_pose(izquierda)) and
+				not pose_d.is_equal_approx(avatar.esqueleto.get_bone_pose(derecha)),
+				"Las dos muñecas cambian su pose local y acompañan el balanceo")
 
 func probar_teclado_y_apoyo(jugador: CharacterBody3D) -> void:
 	var aparicion := jugador.position

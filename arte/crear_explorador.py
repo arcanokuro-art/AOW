@@ -55,10 +55,10 @@ pieza("Chaqueta",[
  (1.041,0,.133,.084,0,466,313,112,461,888,114),
  (1.088,0,.129,.084,0,432,312,96,430,888,98),
  (1.155,0,.144,.092,0,384,310,103,379,888,106),
- (1.233,0,.169,.107,0,328,309,111,319,888,121),
- (1.305,0,.180,.108,-.004,272,316,128,268,889,132),
- (1.349,0,.183,.090,-.007,240,321,131,238,891,128),
- (1.378,0,.139,.081,-.007,233,322,97,232,891,99),
+ (1.233,0,.166,.107,-.002,328,309,111,319,888,121),
+ (1.305,0,.173,.104,-.006,272,316,128,268,889,132),
+ (1.349,0,.170,.089,-.008,240,321,131,238,891,128),
+ (1.378,0,.137,.081,-.007,233,322,97,232,891,99),
  (1.402,0,.086,.061,-.008,225,322,71,224,896,78),
 ],"Torso",fisico="chaqueta")
 
@@ -89,10 +89,10 @@ for sg,nombre in [(-1,"I"),(1,"D")]:
      (238,435,15,236,781,15)])
     geo=[
      (.787,.227,.017,.017,-.002),(.805,.220,.023,.021,-.001),(.825,.216,.025,.020,.004),
-     (.853,.215,.023,.021,.003),(.884,.212,.029,.026,.001),(.953,.210,.032,.035,0),
+     (.853,.215,.023,.021,.003),(.884,.212,.028,.026,.001),(.953,.210,.032,.035,0),
      (1.012,.203,.035,.037,0),(1.075,.196,.038,.038,0),(1.118,.192,.044,.042,0),
-     (1.182,.188,.045,.043,0),(1.244,.177,.050,.049,-.002),(1.305,.172,.054,.052,-.004),
-     (1.348,.164,.044,.047,-.007),(1.365,.154,.034,.039,-.010),
+     (1.182,.188,.045,.043,0),(1.244,.176,.049,.048,-.002),(1.305,.169,.053,.052,-.004),
+     (1.348,.155,.045,.046,-.007),(1.365,.148,.035,.040,-.010),
      (1.381,.144,.018,.025,-.009),(1.385,.139,.007,.012,-.006)]
     src=src+[(237,314,5,234,891,5)]*3
     pieza("Manga y mano "+nombre,[(z,sg*x,rx,ry,y,*row) for (z,x,rx,ry,y),row in zip(geo,src)],
@@ -160,7 +160,7 @@ def coords(p,angulo,fila):
         pliegue=(.008*math.cos(angulo*5+.4)+.004*math.sin(angulo*9))*f
         xf+=pliegue*math.sin(angulo)
         y+=pliegue*adelante
-        z+=f*(.088*max(0,adelante)**2+.032*max(0,-adelante)**2+.014*abs(u)+.022*max(0,adelante)*(lado+1)*.5)
+        z+=f*(.112*max(0,adelante)**2+.022*max(0,-adelante)**2+.022*abs(u)+.029*max(0,adelante)*(lado+1)*.5)
         if adelante>0:
             y+=f*.028*adelante
         else:
@@ -182,8 +182,9 @@ def coords(p,angulo,fila):
         xf+=pliegue*u
         y+=pliegue*adelante
     if p["fisico"]=="cabeza":
-        xf*=1.025
-        z-=.021
+        xf*=1.065
+        y*=1.035
+        z=1.459+(z-1.480)*1.045
     return xf,y,z
 
 def atlas(concepto):
@@ -208,21 +209,21 @@ def atlas(concepto):
         plant.line(all_pts,fill=color,width=max(1,round(w*S)),joint="curve")
     # Deliberately adult almond-shaped eyes with tapered upper lashes.
     for sign in (-1,1):
-        def mx(*pairs):return [(321+sign*x,105+(y-105)*.71) for x,y in pairs]
+        def mx(*pairs):return [(321+sign*x,105+(y-105)*.76) for x,y in pairs]
         pol(mx((8,105),(12,102),(17,99),(25,98),(31,99),(37,101),(42,103),
                (39,108),(32,111),(25,112),(18,111),(12,109)),"#e8ddd5")
         pol(mx((10,104),(16,101),(23,99),(31,99),(38,102),(40,104),(29,103),(19,104)),"#b5a9ab")
         cx=321+sign*24.5
         disk(cx,105.1,6.6,4.9,"#273946")
-        disk(cx,106.4,5.6,3.05,"#518395")
-        disk(cx,107.4,4.0,2.05,"#6899a1")
+        disk(cx,106.4,5.6,3.05,"#447d88")
+        disk(cx,107.4,4.0,2.05,"#72aaa8")
         disk(cx-sign*.4,104.2,3.0,3.6,"#192734")
         disk(cx-sign*2.3,102.7,1.36,1.20,"#e7eef0")
         pol(mx((8,105),(12,101),(17,99),(25,97.5),(31,98),(37,99.5),(42,101),
                (44,99.5),(43,103),(39,104),(32,102),(24,101),(17,102),(12,104)), "#33313a")
         curve([mx((13,109),(21,112),(30,113),(37,109))],"#86605c",1.05)
-        pol(mx((7,93),(11,91),(18,89.8),(28,88),(38,88.2),(41,90),
-               (31,90),(24,91.2),(16,94),(10,95)),"#352f36")
+        pol(mx((7,93),(11,91.4),(18,90),(27,88.5),(36,88.1),(40,89.6),
+               (31,90.2),(23,92),(15,94.7),(10,94.5)),"#332f39")
     curve([((320,128),(321,130),(321,131),(323.6,131.4))],"#9a655c",1.6)
     curve([((311,142.6),(318,142.1),(325,142.5),(331,143.0))],"#78504d",1.35)
     curve([((317.5,146.7),(320,146.9),(324,147.2),(326,146.6))],"#b57e70",1.25)
@@ -265,10 +266,10 @@ def atlas(concepto):
             coseno=nz[None,:]
             sewing=np.sin(theta[None,:]*3.0+q*20)
             if tipo in ("chaqueta","faldon"):
-                color=np.array([45,54,80],dtype=float)
-                if tipo=="faldon":color=np.array([40,48,73],dtype=float)
+                color=np.array([46,61,89],dtype=float)
+                if tipo=="faldon":color=np.array([39,54,81],dtype=float)
                 zona=np.exp(-((q-(1.100 if tipo=="chaqueta" else .765))/.100)**2)
-                factor=.99+.10*coseno+.095*zona*sewing
+                factor=.97+.13*coseno+.17*zona*sewing-.07*zona*np.maximum(0,-sewing)**4
             elif tipo=="pierna":
                 color=np.array([47,52,63],dtype=float)
                 zona=np.exp(-((q-.48)/.087)**2)+.65*np.exp(-((q-.25)/.064)**2)
@@ -280,10 +281,17 @@ def atlas(concepto):
                 factor=.90+.14*coseno-.17*zona*np.maximum(0,np.sin(theta[None,:]*2+q*95))**4
                 factor-=.33*np.exp(-((q-.012)/.021)**4)
             else:
-                color=np.array([79,89,111],dtype=float)
+                color=np.array([82,92,114],dtype=float)
                 zona=np.exp(-((q-1.086)/.070)**2)+.60*np.exp(-((q-.891)/.053)**2)
                 factor=.97+.10*coseno-.16*zona*np.maximum(0,np.sin(theta[None,:]*2+q*110))**4
             patch=np.clip(color[None,None,:]*factor[:,:,None],0,255)
+            if tipo=="faldon":
+                # Ink on the same skinned panel stays welded through deep stride
+                # poses. The previous separate piping could visibly lift off.
+                angular=np.abs(np.arctan2(np.sin(theta),np.cos(theta)))
+                distancia=np.minimum(np.abs(angular-.235),np.abs(angular-(math.pi-.145)))
+                raya=(q<=.685) | ((distancia[None,:]<=.029) & (q<.999))
+                patch=np.where(raya[:,:,None],np.array([189,162,122])[None,None,:],patch)
             if tipo=="brazo":
                 transition=np.clip((q-.854)/.023,0,1)
                 warm=np.array([203,154,125],dtype=float)[None,None,:]*(.94+.09*coseno[:,:,None])
@@ -356,13 +364,15 @@ def armar():
     bones={"Torso":((0,0,0),(0,0,.25),None)}
     for s,i in [(-1,"I"),(1,"D")]:
         br=anchor("Brazo_"+i,torso,(s*.165,0,1.341))
-        anchor("Codo_"+i,br,(0,0,-.255))
+        co=anchor("Codo_"+i,br,(0,0,-.255))
+        anchor("Mano_"+i,co,(s*.049,0,-.232))
         pi=anchor("Pierna_"+i,origin,(s*.090,0,.858))
         ro=anchor("Rodilla_"+i,pi,(0,0,-.398))
         anchor("Bota_"+i,ro,(0,0,-.460))
         bones.update({
             "Brazo_"+i:((s*.165,0,1.341),(s*.165,0,1.086),"Torso"),
-            "Codo_"+i:((s*.165,0,1.086),(s*.165,0,.830),"Brazo_"+i),
+            "Codo_"+i:((s*.165,0,1.086),(s*.214,0,.854),"Brazo_"+i),
+            "Mano_"+i:((s*.214,0,.854),(s*.226,0,.774),"Codo_"+i),
             "Pierna_"+i:((s*.090,0,.858),(s*.090,0,.460),None),
             "Rodilla_"+i:((s*.090,0,.460),(s*.090,0,0),"Pierna_"+i),
             "Bota_"+i:((s*.090,0,0),(s*.090,.150,0),"Rodilla_"+i),
@@ -384,14 +394,16 @@ def armar():
     def weights(p,z,frac=0):
         n=p["hueso"]; tipo=p["fisico"]; i=n[-1]
         if tipo=="brazo":
+            mano=1.0-smooth(.831,.873,z)
             codo=smooth(1.140,1.025,z); hombro=.40*smooth(1.28,1.36,z)
-            return [(n,(1-codo)*(1-hombro)),("Codo_"+i,codo),("Torso",(1-codo)*hombro)]
+            return [(n,(1-codo)*(1-hombro)*(1-mano)),
+                    ("Codo_"+i,codo*(1-mano)),("Torso",(1-codo)*hombro*(1-mano)),("Mano_"+i,mano)]
         if tipo=="pierna":
             rod=smooth(.511,.398,z); bota=smooth(.232,.155,z)
             return [(n,(1-rod)*(1-bota)),("Rodilla_"+i,rod*(1-bota)),("Bota_"+i,bota)]
         if tipo=="faldon":
             s="D" if p["arco"][0]>0 else "I"
-            pierna=1.0-smooth(.823,.977,z)
+            pierna=1.0-smooth(.825,.975,z)
             return [(n,1-pierna),("Pierna_"+s,pierna)]
         return [(n,1.)]
 
@@ -481,7 +493,7 @@ def armar():
                 # A flattened root with a sculpted spine, thinning sharply at the ends.
                 cresta=max(0,math.cos(a))**2
                 lateral=math.sin(a)
-                p=Vector((x*.995,y,z-.021))+lat*(lateral*max(.0007,w)*.84)
+                p=Vector((x*.995,y*1.025,1.459+(z-1.480)*1.025))+lat*(lateral*max(.0007,w)*.84)
                 p+=nor*(math.cos(a)*max(.0007,d)*.74+cresta*max(.0003,d)*.16)
                 uv_=( (768+5+j*245/12)/SIZE,1-(512+10+i*219/(len(rr)-1) + variante)/SIZE )
                 st.append(v(tuple(p),uv_,[("Torso",1.)]))
@@ -504,10 +516,10 @@ def armar():
             linea=1.539+.065*max(0,ca)**.75+.008*sa*max(0,ca)+.007*math.sin(5*a)
             x=(.092-.003*(1-t)**5)*sa*f-.005*t
             y=-.009+(.083-.002*(1-t)**6)*ca*f
-            z=linea+(1.693-linea)*ar-.021
+            z=1.459+(linea+(1.693-linea)*ar-1.480)*1.025
             ring.append(v((x,y,z),((786+(j/48)*203)/SIZE,1-(531+t*167)/SIZE),[("Torso",1.)]))
         cap.append(ring)
-    cima=v((-.006,-.009,1.672),(.85,.37),[("Torso",1.)])
+    cima=v((-.006,-.009,1.677),(.85,.37),[("Torso",1.)])
     for a,b in zip(cap,cap[1:]):
         for j in range(48):faces.append((a[j],a[j+1],b[j+1],b[j]))
     for j in range(48):faces.append((cap[-1][j],cap[-1][j+1],cima))
@@ -662,20 +674,16 @@ def armar():
             (1.300,2.48),(1.233,2.76),(1.165,3.04),(1.108,3.34),(1.047,3.59)]],
             .012,.0038,cobre,(0,-1,0))
     # Main belt and a small rectangular metal clasp.
-    banda(vest,1.042,.053,.010,cuero_oscuro)
+    # Narrow panel seams brighten the shape without a full gold outline.
+    for sg in (-1,1):
+        trazo3([punto(vest,z,sg*a,.004) for z,a in [(1.078,1.30),(1.120,1.38),
+                (1.173,1.43),(1.227,1.47)]],.0020,.0018,navy,(sg,.3,0))
+    banda(vest,1.042,.046,.009,cuero_oscuro)
     cx,cy,cz=enfrente(.014,1.044,.020)
     marco=[(cx-.023,cy,cz-.010),(cx-.023,cy+.001,cz+.012),(cx+.021,cy+.001,cz+.012),
            (cx+.021,cy,cz-.010),(cx-.023,cy,cz-.010)]
     trazo3(marco,.0035,.0027,laton)
     trazo3([(cx-.015,cy+.004,cz),(cx+.018,cy+.004,cz)],.0022,.0021,laton)
-    # Trim weighted to each coat panel so the hem separates naturally while running.
-    for p in [q for q in PARTS if q["fisico"]=="faldon"]:
-        sg,ini,fin=p["arco"]
-        hem=[(p["filas"][0][0],sg*lerp(ini,fin,k/17)) for k in range(18)]
-        for chain in [hem,[(z,sg*ini) for z in [.680,.720,.755,.791,.828,.874,.930,.994]],
-                          [(z,sg*fin) for z in [.680,.732,.794,.854,.915,.977]]]:
-            trazo3([punto(p,z,a,.0038) for z,a in chain],.0044,.0027,marfil,
-                   (sg,.4,0),lambda i,z,p=p,chain=chain:weights(p,chain[i][0]))
     # Hands are shaped as palms and separate bent fingers; keep the original wrist bones.
     for sg,i in [(-1,"I"),(1,"D")]:
         brazo=next(p for p in PARTS if p["hueso"]=="Brazo_"+i)
@@ -685,10 +693,10 @@ def armar():
             largo=[.029,.037,.035,.027][j]
             volumen_curvo([(x,-.004,.796,.0067,.008),(x,-.007,.784,.0061,.0072),
                (x,-.003,.795-largo,.0055,.006),(x-sg*.002,.009,.794-largo,.0038,.0042)],
-               piel,lambda k,z,i=i:[("Codo_"+i,1.)],(0,1,0))
+               piel,lambda k,z,i=i:[("Mano_"+i,1.)],(0,1,0))
         volumen_curvo([(sg*.201,.005,.823,.008,.009),(sg*.192,.014,.805,.008,.008),
                   (sg*.188,.012,.792,.005,.006),(sg*.190,.006,.787,.0035,.005)],
-                  piel,lambda k,z,i=i:[("Codo_"+i,1.)],(0,1,0))
+                  piel,lambda k,z,i=i:[("Mano_"+i,1.)],(0,1,0))
         # Structured cuff, toe seam and raised rim on each boot.
         bota=next(p for p in PARTS if p["hueso"]=="Bota_"+i)
         banda(bota,.197,.025,.006,cuero)

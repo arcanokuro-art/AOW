@@ -6,12 +6,15 @@ const Tinta = preload("res://juego/explorador_tinta.gdshader")
 const MUSLO := 0.398
 const PANTORRILLA := 0.46
 const CADERA := MUSLO + PANTORRILLA
+const TALON := 0.07
+const PUNTERA := -0.16
 
 var torso: Node3D
 var brazos: Array[Node3D] = []
 var piernas: Array[Node3D] = []
 var rodillas: Array[Node3D] = []
 var codos: Array[Node3D] = []
+var manos: Array[Node3D] = []
 var botas: Array[Node3D] = []
 var fase := 0.0
 var intensidad := 0.0
@@ -36,6 +39,7 @@ func _ready() -> void:
 		var bota := rodilla.get_node("Bota_" + inicial) as Node3D
 		brazos.append(brazo)
 		codos.append(codo)
+		manos.append(codo.get_node_or_null("Mano_" + inicial) as Node3D)
 		piernas.append(pierna)
 		rodillas.append(rodilla)
 		botas.append(bota)
@@ -45,9 +49,12 @@ func _ready() -> void:
 	if esqueleto == null:
 		push_error("El explorador no contiene un esqueleto.")
 		return
-	# Preserve the game's existing motion and use its pivots as bone drivers.
+	# Los pivotes controlan los huesos: también admite el modelo anterior, sin muñecas.
 	directores.assign([torso, brazos[0], codos[0], brazos[1], codos[1],
 		piernas[0], rodillas[0], botas[0], piernas[1], rodillas[1], botas[1]])
+	for mano: Node3D in manos:
+		if mano != null:
+			directores.append(mano)
 	var relativo := esqueleto.global_transform.affine_inverse()
 	for director: Node3D in directores:
 		var i := esqueleto.find_bone("Rig_" + str(director.name))
@@ -91,47 +98,78 @@ func actualizar_esqueleto() -> void:
 
 func animar(delta: float, movimiento: Vector3, corre: bool, en_suelo: bool) -> void:
 	var rapidez := Vector2(movimiento.x, movimiento.z).length()
-	var objetivo := clampf(rapidez / 0.9, 0.0, 1.0) if en_suelo else 0.0
-	intensidad = move_toward(intensidad, objetivo, delta * 6.0)
-	carrera = move_toward(carrera, float(corre and rapidez > 0.9 and en_suelo), delta * 3.0)
-	var longitud := lerpf(1.56, 2.55, carrera)
-	var contacto := lerpf(0.62, 0.46, carrera)
-	if rapidez > 0.08 and en_suelo:
+	var objetivo := clampf(rapidez / 0.72, 0.0, 1.0) if en_suelo else 0.0
+	intensidad = move_toward(intensidad, objetivo, delta * 8.0)
+	var impulso := smoothstep(2.35, 4.4, rapidez)
+	carrera = move_toward(carrera, impulso if corre and en_suelo else 0.0, delta * 3.0)
+	var longitud := lerpf(1.71, 2.72, carrera)
+	var contacto := lerpf(0.59, 0.36, carrera)
+	if rapidez > 0.025 and en_suelo:
 		fase = fposmod(fase + delta * rapidez / longitud, 1.0)
+	var onda := fase * TAU
+	# Una bajada al recibir el peso y una elevación durante el paso / vuelo.
+	var rebote := 0.5 - 0.5 * cos(2.0 * TAU * (fase - 0.07))
 	var objetivos: Array[Vector2] = []
-	var altura_cadera := CADERA - 0.016 * intensidad
+	var angulos: Array[float] = []
+	var altura_cadera := CADERA - intensidad * lerpf(0.035 - 0.019 * rebote, 0.075 - 0.112 * rebote, carrera)
 	for i in 2:
 		var paso := fposmod(fase + float(i) * 0.5, 1.0)
-		apoyados[i] = intensidad < 0.025 or paso < contacto
+		apoyados[i] = en_suelo and (intensidad < 0.025 or paso < contacto)
 		var pie := trayectoria(paso, contacto, longitud) * intensidad
+		var angulo := giro_bota(paso, contacto) * intensidad
+		# Si gira, el talón o la punta es el punto que sigue el suelo.
+		var pivote := TALON if angulo >= 0.0 else PUNTERA
+		pie += Vector2(pivote * (1.0 - cos(angulo)), pivote * sin(angulo))
 		objetivos.append(pie)
+		angulos.append(angulo)
 		var alcance := CADERA - 0.004 * intensidad
 		altura_cadera = minf(altura_cadera, pie.y + sqrt(maxf(0.0, alcance * alcance - pie.x * pie.x)))
+
 	torso.position.y = altura_cadera - CADERA
-	torso.rotation.x = -0.052 * intensidad - 0.16 * carrera
-	var contragiro := sin(fase * TAU) * intensidad
-	torso.rotation.y = contragiro * 0.095
-	torso.rotation.z = -contragiro * 0.036
-	var balanceo := clampf(objetivos[0].x / (longitud * contacto * 0.5), -1.0, 1.0)
+	torso.rotation.x = intensidad * lerpf(-0.051, -0.185, carrera) + intensidad * rebote * 0.016
+	var contragiro := cos(onda - 0.10) * intensidad
+	torso.rotation.y = contragiro * lerpf(0.083, 0.132, carrera)
+	torso.rotation.z = sin(onda - 0.26) * intensidad * lerpf(0.034, 0.020, carrera)
 	for i in 2:
-		articular_pierna(i, objetivos[i], altura_cadera)
-		var alterno := balanceo if i == 0 else -balanceo
-		brazos[i].rotation.x = alterno * lerpf(0.31, 0.67, carrera)
-		codos[i].rotation.x = -0.13 - intensidad * lerpf(0.22, 0.92, carrera)
+		articular_pierna(i, objetivos[i], altura_cadera, angulos[i])
+		var lado := -1.0 if i == 0 else 1.0
+		var balanceo := contragiro * lado
+		var hacia_delante := balanceo * 0.5 + 0.5
+		# El codo se pliega por delante al correr; al andar casi cuelga.
+		brazos[i].rotation.x = balanceo * lerpf(0.26, 0.62, carrera) - intensidad * lerpf(0.035, 0.235, carrera)
+		brazos[i].rotation.z = lado * intensidad * lerpf(0.080, 0.17, carrera)
+		codos[i].rotation.x = 0.09 + intensidad * lerpf(0.06 + 0.15 * hacia_delante, 0.96 + 0.27 * hacia_delante, carrera)
+		codos[i].rotation.y = lado * intensidad * lerpf(0.055, 0.24, carrera)
+		var mano := manos[i]
+		if mano != null:
+			mano.rotation.x = intensidad * lerpf(-0.045 - 0.10 * balanceo, 0.035 - 0.062 * balanceo, carrera)
+			mano.rotation.z = lado * intensidad * lerpf(0.028, 0.075, carrera)
 	actualizar_esqueleto()
 
-# En apoyo, el pie retrocede a la velocidad del cuerpo y se queda en el mismo punto del mundo.
+# En apoyo, el contacto retrocede a la velocidad del cuerpo.
 func trayectoria(paso: float, contacto: float, longitud: float) -> Vector2:
 	var extremo := longitud * contacto * 0.5
 	if paso <= contacto:
 		return Vector2(-extremo + longitud * paso, 0.0)
 	var t := (paso - contacto) / (1.0 - contacto)
-	var curva := t * t * (3.0 - 2.0 * t)
+	var curva := smoothstep(0.0, 1.0, t)
 	var tangente := longitud * (1.0 - contacto) * t * (1.0 - t) * (1.0 - 2.0 * t)
-	var elevacion := pow(sin(t * PI), 2.0) * lerpf(0.12, 0.27, carrera)
+	# El pie se despega antes de cruzar el cuerpo y extiende la pierna al final.
+	var pico := lerpf(0.42, 0.32, carrera)
+	var arco := smoothstep(0.0, pico, t) * (1.0 - smoothstep(pico, 1.0, t))
+	var elevacion := arco * lerpf(0.125, 0.40, carrera)
 	return Vector2(lerpf(extremo, -extremo, curva) + tangente, elevacion)
 
-func articular_pierna(i: int, pie: Vector2, altura_cadera: float) -> void:
+func giro_bota(paso: float, contacto: float) -> float:
+	var talon := lerpf(0.25, 0.34, carrera)
+	var despegar := lerpf(-0.38, -0.67, carrera)
+	if paso < contacto:
+		var t := paso / contacto
+		return lerpf(talon, 0.0, smoothstep(0.0, 0.26, t)) + despegar * smoothstep(0.62, 1.0, t)
+	var t := (paso - contacto) / (1.0 - contacto)
+	return lerpf(despegar, talon, smoothstep(0.08, 0.91, t))
+
+func articular_pierna(i: int, pie: Vector2, altura_cadera: float, giro: float) -> void:
 	var vertical := altura_cadera - pie.y
 	var d := clampf(Vector2(pie.x, vertical).length(), 0.1, CADERA)
 	var muslo := acos(clampf((MUSLO * MUSLO + d * d - PANTORRILLA * PANTORRILLA) / (2.0 * MUSLO * d), -1.0, 1.0))
@@ -139,4 +177,4 @@ func articular_pierna(i: int, pie: Vector2, altura_cadera: float) -> void:
 	piernas[i].position.y = altura_cadera
 	piernas[i].rotation.x = atan2(-pie.x, vertical) + muslo
 	rodillas[i].rotation.x = -rodilla
-	botas[i].rotation.x = rodilla - piernas[i].rotation.x
+	botas[i].rotation.x = giro + rodilla - piernas[i].rotation.x
