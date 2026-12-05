@@ -2,6 +2,7 @@ extends Node3D
 
 const Modelo = preload("res://arte/explorador.glb")
 const Cel = preload("res://juego/explorador_cel.gdshader")
+const Tinta = preload("res://juego/explorador_tinta.gdshader")
 const MUSLO := 0.398
 const PANTORRILLA := 0.46
 const CADERA := MUSLO + PANTORRILLA
@@ -64,6 +65,18 @@ func _ready() -> void:
 			var tinta := ShaderMaterial.new()
 			tinta.shader = Cel
 			tinta.set_shader_parameter("ilustracion", base.albedo_texture)
+			var zona := 0
+			var nombre := base.resource_name.to_lower()
+			if "piel" in nombre:
+				zona = 1
+			elif "cabello" in nombre:
+				zona = 2
+			tinta.set_shader_parameter("zona", zona)
+			if zona == 2:
+				var contorno := ShaderMaterial.new()
+				contorno.shader = Tinta
+				contorno.set_shader_parameter("grosor", 0.00125)
+				tinta.next_pass = contorno
 			instancia.set_surface_override_material(superficie, tinta)
 
 func actualizar_esqueleto() -> void:

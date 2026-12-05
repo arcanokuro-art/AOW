@@ -25,14 +25,14 @@ def pieza(nombre, filas, hueso, tile=None, arco=None, fisico=None):
 # front illustration vertical/center/radius; rear illustration vertical/center/radius.
 # The head has continuous silhouette and a separate cranium/hair.
 pieza("Cabeza",[
- (1.478,.000,.011,.016,.030,153,321,9,0,0,0),
- (1.489,.000,.031,.033,.023,149,321,21,0,0,0),
- (1.503,.000,.043,.042,.018,143,321,32,0,0,0),
- (1.519,.000,.053,.050,.013,132,321,39,0,0,0),
- (1.536,.000,.058,.056,.009,122,321,43,0,0,0),
- (1.553,.000,.062,.063,.007,112,321,46,0,0,0),
- (1.570,.000,.066,.065,.001,102,321,48,0,0,0),
- (1.591,.000,.069,.066,-.004,90,321,52,0,0,0),
+ (1.478,.000,.014,.020,.033,153,321,9,0,0,0),
+ (1.489,.000,.031,.034,.027,149,321,21,0,0,0),
+ (1.503,.000,.045,.042,.023,143,321,32,0,0,0),
+ (1.519,.000,.055,.049,.018,132,321,39,0,0,0),
+ (1.536,.000,.060,.049,.014,122,321,43,0,0,0),
+ (1.553,.000,.064,.056,.008,112,321,46,0,0,0),
+ (1.570,.000,.067,.059,.003,102,321,48,0,0,0),
+ (1.591,.000,.069,.064,-.002,90,321,52,0,0,0),
  (1.614,.000,.071,.068,-.007,78,321,50,0,0,0),
  (1.640,.000,.068,.065,-.009,65,321,44,0,0,0),
  (1.661,.000,.055,.054,-.011,63,321,37,0,0,0),
@@ -139,18 +139,24 @@ def coords(p,angulo,fila):
     xf=cx+rx*u
     y=cy+ry*adelante
     if p["nombre"]=="Cabeza" and adelante>0:
-        # Subtle real nose and cheek bridge. The line art supplies the facial detail.
-        nariz=.014*math.exp(-((z-1.535)/.017)**2-((xf-.002)/.014)**2)
-        puente=.005*math.exp(-((z-1.556)/.025)**2-(xf/.014)**2)
-        labios=.003*math.exp(-((z-1.507)/.007)**2-(xf/.020)**2)
-        y+=(nariz+puente+labios)*adelante
+        ax=abs(xf)
+        # Front landmarks laid out to match the concept: angled jaw slope, brow
+        # shelf, orbital recess, nasal bridge, and the shallow mouth plane.
+        linea_ojos=smooth(1.533,1.555,z)*(1-smooth(1.579,1.603,z))
+        orbita=.010*math.exp(-((ax-.034)/.015)**2)*linea_ojos
+        pomulo=.0045*math.exp(-((ax-.047)/.018)**2-((z-1.536)/.014)**2)
+        nariz=.018*math.exp(-((z-1.538)/.009)**2-((xf-.001)/.011)**2)
+        puente=.008*math.exp(-((z-1.558)/.020)**2-(xf/.011)**2)
+        labios=.003*math.exp(-((z-1.506)/.006)**2-(xf/.024)**2)
+        frente=smooth(1.494,1.558,z)*.20
+        y=cy+ry*(adelante**(1-frente))+(nariz+puente+labios+pomulo-orbita)*adelante
     if p["fisico"]=="faldon":
         f=1-smooth(.643,.980,z)
         z+=f*(.050*abs(adelante)**2+.027*max(0,u))
         if adelante>0:
             y+=f*.023*adelante
     if p["fisico"]=="cabeza":
-        xf*=1.06
+        xf*=1.025
         z-=.021
     return xf,y,z
 
@@ -176,21 +182,21 @@ def atlas(concepto):
         plant.line(all_pts,fill=color,width=max(1,round(w*S)),joint="curve")
     # Deliberately adult almond-shaped eyes with tapered upper lashes.
     for sign in (-1,1):
-        def mx(*pairs):return [(321+sign*x,105+(y-105)*.83) for x,y in pairs]
+        def mx(*pairs):return [(321+sign*x,105+(y-105)*.71) for x,y in pairs]
         pol(mx((8,105),(12,102),(17,99),(25,98),(31,99),(37,101),(42,103),
                (39,108),(32,111),(25,112),(18,111),(12,109)),"#e8ddd5")
         pol(mx((10,104),(16,101),(23,99),(31,99),(38,102),(40,104),(29,103),(19,104)),"#b5a9ab")
         cx=321+sign*24.5
-        disk(cx,105.1,7.1,5.6,"#273946")
-        disk(cx,106.8,6.1,3.6,"#518395")
-        disk(cx,108.0,4.8,2.6,"#6899a1")
-        disk(cx-sign*.4,104.5,3.3,4.2,"#192734")
-        disk(cx-sign*2.3,102.8,1.8,1.5,"#e7eef0")
+        disk(cx,105.1,6.6,4.9,"#273946")
+        disk(cx,106.4,5.6,3.05,"#518395")
+        disk(cx,107.4,4.0,2.05,"#6899a1")
+        disk(cx-sign*.4,104.2,3.0,3.6,"#192734")
+        disk(cx-sign*2.3,102.7,1.36,1.20,"#e7eef0")
         pol(mx((8,105),(12,101),(17,99),(25,97.5),(31,98),(37,99.5),(42,101),
                (44,99.5),(43,103),(39,104),(32,102),(24,101),(17,102),(12,104)), "#33313a")
         curve([mx((13,109),(21,112),(30,113),(37,109))],"#86605c",1.05)
-        pol(mx((7,94),(11,91.5),(18,90),(28,87),(37,87),(40,89),
-               (32,89.7),(25,90.5),(16,94),(10,96)),"#362d34")
+        pol(mx((7,93),(11,91),(18,89.8),(28,88),(38,88.2),(41,90),
+               (31,90),(24,91.2),(16,94),(10,95)),"#352f36")
     curve([((320,128),(321,130),(321,131),(323.6,131.4))],"#9a655c",1.6)
     curve([((311,142.6),(318,142.1),(325,142.5),(331,143.0))],"#78504d",1.35)
     curve([((317.5,146.7),(320,146.9),(324,147.2),(326,146.6))],"#b57e70",1.25)
@@ -239,7 +245,14 @@ def atlas(concepto):
                                  for c in range(4)],axis=-1)
                 blend=np.clip((nz[None,:]-.36)/.44,0,1)
                 strength=blend*dibujo[:,:,3]/255
-                patch=(skin*(1-strength[:,:,None])+dibujo[:,:,:3]*strength[:,:,None]).astype(np.uint8)
+                patch=skin*(1-strength[:,:,None])+dibujo[:,:,:3]*strength[:,:,None]
+                # Scalp coverage under the movable silhouette: skin never flashes
+                # between two locks when seen above the temple from the side.
+                lateral=np.clip((.54-nz[None,:])/.32,0,1)
+                linea=np.clip((z[:,None]-1.598)/.012,0,1)
+                cobertura=(lateral*linea)[:,:,None]
+                raiz=np.array([39,40,50])[None,None,:]
+                patch=(patch*(1-cobertura)+raiz*cobertura).astype(np.uint8)
             else:
                 patch=skin.astype(np.uint8)
         ty,tx=divmod(t,4);out[ty*TILE:(ty+1)*TILE,tx*TILE:(tx+1)*TILE]=patch
@@ -247,10 +260,12 @@ def atlas(concepto):
     q=np.linspace(0,1,TILE)[None,:]
     yq=np.linspace(0,1,TILE)[:,None]
     co=(1+np.cos(q*math.tau))/2
-    brillo=.17+.31*co+.19*np.exp(-((yq-.38)/.13)**2)*co
-    cabello=np.array([29,29,37])[None,None,:]+np.array([38,38,42])[None,None,:]*brillo[:,:,None]
+    veta=.04*np.cos(q*math.tau*4.0+yq*5.2)+.035*np.sin(q*math.tau*7.0-yq*6.8)
+    banda=np.exp(-((yq-.36-.065*np.sin(q*math.tau))/.16)**4)
+    brillo=.14+.24*co+.27*banda*co+veta
+    cabello=np.array([24,25,34])[None,None,:]+np.array([44,44,50])[None,None,:]*brillo[:,:,None]
     out[512:768,768:1024]=cabello.astype(np.uint8)
-    pliegue=.62+.29*np.sin(yq*math.pi*3.6+q*math.tau*.4)**2+.09*np.cos(q*math.tau)
+    pliegue=.72+.19*np.sin(yq*math.pi*2.9+.40*np.sin(q*math.tau))**2+.075*np.cos(q*math.tau)
     out[256:512,0:256]=(np.array([154,64,58])[None,None,:]*pliegue[:,:,None]).astype(np.uint8)
     # Scraps are also used for accents modelled outside the projection.
     out[784:816,784:816]=[39,39,45]
@@ -296,6 +311,7 @@ def armar():
         if par:b.parent=arm.edit_bones["Rig_"+par]
     bpy.ops.object.mode_set(mode="OBJECT")
     vertices=[];faces=[];uv=[];pesos=[]
+    secciones=[]
 
     def v(pos,tex,weight):
         n=len(vertices);vertices.append(pos);uv.append(tex);pesos.append(weight);return n
@@ -322,6 +338,7 @@ def armar():
         return ((tx*TILE+PAD+u*(TILE-1-2*PAD)+.5)/SIZE,1-(ty*TILE+PAD+vr*(TILE-1-2*PAD)+.5)/SIZE)
 
     for p in PARTS:
+        inicio_material=len(faces)
         L=p["filas"];rows=[]
         if p["arco"]:
             signo,ini,fin=p["arco"];a0=signo*ini;a1=signo*fin; num=22
@@ -356,6 +373,8 @@ def armar():
         if not p["arco"]:
             faces.append(tuple(rows[0][:-1]))
             faces.append(tuple(reversed(rows[-1][:-1])))
+        if p["fisico"] in ("cabeza","cuello"):
+            secciones.append((inicio_material,len(faces),1))
 
     def accent(rings,weight,col):
         # Swept thick tapered sections on cloth, hair and satchel.
@@ -382,8 +401,8 @@ def armar():
         rr=[]
         for k,(b,c) in enumerate(zip(claves,claves[1:])):
             a=claves[max(0,k-1)]; d=claves[min(len(claves)-1,k+2)]
-            for n in range(4):
-                f=n/4
+            for n in range(5):
+                f=n/5
                 rr.append(tuple(.5*(2*vb+(-va+vc)*f+(2*va-5*vb+4*vc-vd)*f*f
                     +(-va+3*vb-3*vc+vd)*f*f*f) for va,vb,vc,vd in zip(a,b,c,d)))
         rr.append(claves[-1])
@@ -394,15 +413,20 @@ def armar():
             st=[]
             for j in range(13):
                 a=j*math.tau/12
-                p=Vector((x*1.02,y,z-.021))+lat*(math.sin(a)*max(.0007,w))+nor*(math.cos(a)*max(.0007,d))
-                uv_=( (768+5+j*245/12)/SIZE,1-(512+6+i*239/(len(rr)-1) + variante)/SIZE )
+                # A flattened root with a sculpted spine, thinning sharply at the ends.
+                cresta=max(0,math.cos(a))**2
+                lateral=math.sin(a)
+                p=Vector((x*.995,y,z-.021))+lat*(lateral*max(.0007,w)*.84)
+                p+=nor*(math.cos(a)*max(.0007,d)*.74+cresta*max(.0003,d)*.16)
+                uv_=( (768+5+j*245/12)/SIZE,1-(512+10+i*219/(len(rr)-1) + variante)/SIZE )
                 st.append(v(tuple(p),uv_,[("Torso",1.)]))
             section.append(st)
         for a,b in zip(section,section[1:]):
             for j in range(12):faces.append((a[j],a[j+1],b[j+1],b[j]))
         faces.append(tuple(reversed(section[0][:-1])));faces.append(tuple(section[-1][:-1]))
 
-    # Closed cranial volume sits under overlapping ribbons of hair.
+    # Crown shell over the skull. Each sculpted ribbon has its own flow and tip.
+    inicio_pelo=len(faces)
     cap=[]
     for k in range(14):
         t=k/14
@@ -412,9 +436,9 @@ def armar():
         for j in range(49):
             a=j*math.tau/48
             ca=math.cos(a);sa=math.sin(a)
-            linea=1.541 + .078*max(0,ca)**.75 + .010*sa*max(0,ca) + .005*math.sin(5*a)
-            x=(.101-.002*(1-t)**5)*sa*f-.005*t
-            y=-.009+(.088-.002*(1-t)**6)*ca*f
+            linea=1.539+.065*max(0,ca)**.75+.008*sa*max(0,ca)+.007*math.sin(5*a)
+            x=(.092-.003*(1-t)**5)*sa*f-.005*t
+            y=-.009+(.083-.002*(1-t)**6)*ca*f
             z=linea+(1.693-linea)*ar-.021
             ring.append(v((x,y,z),((786+(j/48)*203)/SIZE,1-(531+t*167)/SIZE),[("Torso",1.)]))
         cap.append(ring)
@@ -422,7 +446,7 @@ def armar():
     for a,b in zip(cap,cap[1:]):
         for j in range(48):faces.append((a[j],a[j+1],b[j+1],b[j]))
     for j in range(48):faces.append((cap[-1][j],cap[-1][j+1],cima))
-    for rs, normal in [
+    for idx,(rs, normal) in enumerate([
         ([(.034,.008,1.692,.014,.008),(.018,.043,1.687,.029,.012),(-.011,.071,1.652,.024,.011),(-.026,.075,1.608,.013,.009),(-.011,.075,1.574,.001,.001)],(0,1,0)),
         ([(.010,.008,1.693,.011,.009),(-.021,.040,1.681,.027,.010),(-.056,.065,1.645,.026,.010),(-.077,.051,1.615,.018,.009),(-.074,.048,1.590,.001,.001)],(0,1,0)),
         ([(-.009,-.011,1.695,.014,.010),(-.050,.012,1.674,.025,.010),(-.078,.035,1.642,.029,.012),(-.092,.029,1.613,.018,.010),(-.099,.010,1.600,.001,.001)],(-.6,.8,0)),
@@ -440,14 +464,23 @@ def armar():
         ([(.019,-.061,1.615,.017,.011),(.022,-.084,1.574,.027,.012),(.034,-.084,1.539,.019,.011),(.050,-.065,1.512,.001,.001)],(0,-1,0)),
         ([(-.013,-.061,1.604,.016,.010),(-.031,-.081,1.570,.023,.012),(-.049,-.078,1.534,.017,.011),(-.064,-.059,1.514,.001,.001)],(-.4,-1,0)),
         ([(.068,-.047,1.615,.015,.010),(.081,-.061,1.565,.017,.011),(.076,-.061,1.531,.010,.009),(.074,-.046,1.514,.001,.001)],(.8,-1,0)),
+        ([(-.011,.043,1.683,.009,.006),(-.046,.065,1.657,.013,.007),(-.081,.056,1.629,.014,.006),(-.104,.038,1.609,.001,.001)],(-.30,.9,0)),
+        ([(.052,.028,1.680,.010,.006),(.081,.036,1.663,.013,.008),(.098,.027,1.638,.015,.008),(.111,.005,1.623,.001,.001)],(.7,.7,0)),
+        ([(-.072,-.015,1.640,.011,.007),(-.096,-.011,1.610,.013,.008),(-.104,-.015,1.581,.009,.008),(-.098,-.006,1.552,.001,.001)],(-.96,.15,0)),
+        ([(.011,.047,1.687,.009,.007),(.003,.065,1.665,.013,.008),(-.011,.073,1.631,.010,.008),(-.008,.079,1.592,.001,.001)],(0,1,0)),
+        ([(.052,-.036,1.676,.009,.008),(.072,-.049,1.647,.015,.012),(.086,-.052,1.610,.016,.010),(.095,-.038,1.584,.001,.001)],(.8,-.58,0)),
+        ([(-.051,-.032,1.677,.010,.008),(-.070,-.044,1.647,.017,.011),(-.087,-.048,1.612,.014,.010),(-.094,-.039,1.586,.001,.001)],(-.8,-.58,0)),
 
-    ]:
-        lock(rs,normal)
+    ]):
+        lock(rs,normal,(idx%5)*2.4)
+    secciones.append((inicio_pelo,len(faces),2))
     # Ears are volumes, not part of the facial projection.
+    comienzo_orejas=len(faces)
     for side in (-1,1):
-        accent([(side*.065,.007,1.511,.007,.007),(side*.071,.007,1.520,.010,.012),
-                (side*.072,.005,1.534,.010,.015),(side*.070,.001,1.545,.008,.011),
-                (side*.067,-.002,1.553,.004,.003)],"Torso",(864,864))
+        accent([(side*.064,.006,1.513,.005,.005),(side*.071,.006,1.523,.008,.011),
+                (side*.069,.002,1.534,.010,.013),(side*.067,-.001,1.544,.009,.010),
+                (side*.064,-.003,1.551,.003,.004)],"Torso",(864,864))
+    secciones.append((comienzo_orejas,len(faces),1))
     # Folded scarf around the lower neck. Its top edge leaves the jaw free.
     anillos=[]
     for k,(z,rx,ry) in enumerate([(1.372,.073,.057),(1.383,.081,.066),(1.395,.079,.067),
@@ -465,8 +498,10 @@ def armar():
     for u,w in zip(anillos,anillos[1:]):
         for j in range(40):faces.append((u[j],w[j],w[j+1],u[j+1]))
     # The knot interrupts the ring's otherwise uniform outline.
-    accent([(-.078,.039,1.401,.004,.006),(-.067,.050,1.409,.022,.017),
-            (-.061,.051,1.429,.020,.018),(-.058,.040,1.447,.008,.006)],"Torso",red)
+    accent([(-.079,.047,1.395,.002,.004),(-.073,.050,1.400,.010,.007),
+            (-.064,.052,1.413,.017,.012),(-.060,.050,1.425,.018,.013),
+            (-.058,.047,1.437,.014,.011),(-.056,.039,1.447,.007,.006),
+            (-.054,.033,1.450,.002,.002)],"Torso",red)
     # Scarf stays physically on the shoulder even when the player changes direction.
     accent([(.243,-.185,1.133,.002,.002),(.226,-.185,1.190,.020,.009),(.185,-.158,1.263,.033,.011),
             (.131,-.101,1.325,.030,.012),(.095,-.068,1.371,.022,.017),(.070,-.038,1.390,.007,.011)],"Torso",red)
@@ -484,12 +519,16 @@ def armar():
     for poly in data.polygons:poly.use_smooth=True
     uvl=data.uv_layers.new(name="UV"); 
     for loop in data.loops:uvl.data[loop.index].uv=uv[loop.vertex_index]
-    mat=bpy.data.materials.new("Ilustración del explorador");mat.use_nodes=True
-    b=mat.node_tree.nodes.get("Principled BSDF")
-    b.inputs["Metallic"].default_value=0
-    b.inputs["Roughness"].default_value=.92
-    image=mat.node_tree.nodes.new('ShaderNodeTexImage');image.image=bpy.data.images.load(str(ATLAS));image.image.pack()
-    mat.node_tree.links.new(image.outputs["Color"],b.inputs["Base Color"]);data.materials.append(mat)
+    atlas_img=bpy.data.images.load(str(ATLAS));atlas_img.pack()
+    for nombre in ("Ilustracion_vestuario","Ilustracion_piel","Ilustracion_cabello"):
+        mat=bpy.data.materials.new(nombre);mat.use_nodes=True
+        b=mat.node_tree.nodes.get("Principled BSDF")
+        b.inputs["Metallic"].default_value=0
+        b.inputs["Roughness"].default_value=.92
+        image=mat.node_tree.nodes.new('ShaderNodeTexImage');image.image=atlas_img
+        mat.node_tree.links.new(image.outputs["Color"],b.inputs["Base Color"]);data.materials.append(mat)
+    for primero,ultimo,mat in secciones:
+        for pol in range(primero,ultimo):data.polygons[pol].material_index=mat
     for n in bones:ob.vertex_groups.new(name="Rig_"+n)
     for idx,dim in enumerate(pesos):
         for n,w in dim:
@@ -497,7 +536,7 @@ def armar():
     mod=ob.modifiers.new("Deformación continua","ARMATURE");mod.object=rig;mod.use_deform_preserve_volume=True
     bpy.ops.export_scene.gltf(filepath=str(ROOT/"explorador.glb"),export_format="GLB",
                               export_animations=False,export_yup=True,export_texcoords=True,
-                              export_skins=True,export_def_bones=True,export_image_format="JPEG",export_jpeg_quality=95)
+                              export_skins=True,export_def_bones=True,export_image_format="AUTO")
     print("Export:", len(vertices),"vertices/",len(faces),"faces")
 
 if __name__=="__main__":

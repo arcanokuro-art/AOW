@@ -17,5 +17,9 @@ python3 arte/crear_explorador.py --atlas /ruta/AOW-Aventurero-Concepto-Anime.png
 blender -b --python-exit-code 1 -P arte/crear_explorador.py
 ```
 
+El modelado del rostro, la piel y los mechones utiliza superficies separadas
+con una textura común. El sombreado cel se ajusta por superficie y el
+contorno se añade únicamente al cabello, sin tocar el rig ni el mundo.
+
 El primer comando necesita Pillow, NumPy y SciPy. El PNG de trabajo se
 incorpora al GLB y no se necesita en el juego.

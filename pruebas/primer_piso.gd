@@ -81,6 +81,20 @@ func probar() -> void:
 		"El avatar tiene los once huesos que usa la animación")
 	var indice_codo: int = avatar.esqueleto.find_bone("Rig_Codo_I")
 	comprobar(indice_codo >= 0, "El codo izquierdo está enlazado a la malla")
+	var zonas: Array[int] = []
+	var contornos := 0
+	for nodo: Node in avatar.find_children("*", "MeshInstance3D", true, false):
+		var malla := nodo as MeshInstance3D
+		for i: int in malla.mesh.get_surface_count():
+			var acabado := malla.get_surface_override_material(i) as ShaderMaterial
+			if acabado == null:
+				continue
+			var zona: int = acabado.get_shader_parameter("zona")
+			zonas.append(zona)
+			if acabado.next_pass != null and zona == 2:
+				contornos += 1
+	comprobar(zonas.has(0) and zonas.has(1) and zonas.has(2) and contornos == 1,
+		"Vestuario, piel y cabello conservan su acabado y solo el cabello tiene contorno")
 	avatar.fase = 0.24
 	avatar.intensidad = 1.0
 	avatar.carrera = 0.0
