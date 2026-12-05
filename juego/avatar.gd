@@ -1,7 +1,7 @@
 extends Node3D
 
-const Modelo = preload("res://arte/aventurero.glb")
-const Tinta = preload("res://juego/avatar_tinta.gdshader")
+const Modelo = preload("res://arte/explorador.glb")
+const Cel = preload("res://juego/explorador_cel.gdshader")
 const MUSLO := 0.398
 const PANTORRILLA := 0.46
 const CADERA := MUSLO + PANTORRILLA
@@ -17,15 +17,20 @@ var intensidad := 0.0
 var carrera := 0.0
 var apoyados: Array[bool] = [true, true]
 
+var esqueleto: Skeleton3D
+var directores: Array[Node3D] = []
+var indices_huesos := PackedInt32Array()
+var inversas: Array[Transform3D] = []
+var poses_reposo: Array[Transform3D] = []
+
 func _ready() -> void:
 	var modelo := Modelo.instantiate()
 	add_child(modelo)
-	aplicar_tinta(modelo, {})
-	torso = modelo.get_node("Torso")
+	torso = modelo.find_child("Torso", true, false) as Node3D
 	for inicial: String in ["I", "D"]:
 		var brazo := torso.get_node("Brazo_" + inicial) as Node3D
 		var codo := brazo.get_node("Codo_" + inicial) as Node3D
-		var pierna := modelo.get_node("Pierna_" + inicial) as Node3D
+		var pierna := modelo.find_child("Pierna_" + inicial, true, false) as Node3D
 		var rodilla := pierna.get_node("Rodilla_" + inicial) as Node3D
 		var bota := rodilla.get_node("Bota_" + inicial) as Node3D
 		brazos.append(brazo)
@@ -33,26 +38,43 @@ func _ready() -> void:
 		piernas.append(pierna)
 		rodillas.append(rodilla)
 		botas.append(bota)
-
-# Solo cambia el material del avatar. No altera mallas, articulaciones ni el mundo.
-func aplicar_tinta(nodo: Node, cache: Dictionary[Material, ShaderMaterial]) -> void:
-	if nodo is MeshInstance3D and nodo.mesh != null:
-		for superficie in nodo.mesh.get_surface_count():
-			var base := nodo.mesh.surface_get_material(superficie) as StandardMaterial3D
-			if base == null or base.albedo_texture != null:
+	for nodo: Node in modelo.find_children("*", "Skeleton3D", true, false):
+		esqueleto = nodo as Skeleton3D
+		break
+	if esqueleto == null:
+		push_error("El explorador no contiene un esqueleto.")
+		return
+	# Preserve the game's existing motion and use its pivots as bone drivers.
+	directores.assign([torso, brazos[0], codos[0], brazos[1], codos[1],
+		piernas[0], rodillas[0], botas[0], piernas[1], rodillas[1], botas[1]])
+	var relativo := esqueleto.global_transform.affine_inverse()
+	for director: Node3D in directores:
+		var i := esqueleto.find_bone("Rig_" + str(director.name))
+		if i == -1:
+			push_error("Explorador: falta el hueso " + str(director.name))
+		indices_huesos.append(i)
+		inversas.append((relativo * director.global_transform).affine_inverse())
+		poses_reposo.append(esqueleto.get_bone_global_rest(i) if i >= 0 else Transform3D.IDENTITY)
+	for nodo: Node in modelo.find_children("*", "MeshInstance3D", true, false):
+		var instancia := nodo as MeshInstance3D
+		for superficie: int in instancia.mesh.get_surface_count():
+			var base := instancia.mesh.surface_get_material(superficie) as StandardMaterial3D
+			if base == null or base.albedo_texture == null:
 				continue
-			if not cache.has(base):
-				var tinta := ShaderMaterial.new()
-				tinta.shader = Tinta
-				tinta.set_shader_parameter("color_base", base.albedo_color)
-				var nombre := base.resource_name.to_lower()
-				tinta.set_shader_parameter("piel", "piel" in nombre or "rubor" in nombre)
-				tinta.set_shader_parameter("detalle_rostro",
-					"iris" in nombre or "ojo" in nombre or "reflejo" in nombre)
-				cache[base] = tinta
-			nodo.set_surface_override_material(superficie, cache[base])
-	for hijo in nodo.get_children():
-		aplicar_tinta(hijo, cache)
+			var tinta := ShaderMaterial.new()
+			tinta.shader = Cel
+			tinta.set_shader_parameter("ilustracion", base.albedo_texture)
+			instancia.set_surface_override_material(superficie, tinta)
+
+func actualizar_esqueleto() -> void:
+	if not is_instance_valid(esqueleto):
+		return
+	var relativo := esqueleto.global_transform.affine_inverse()
+	for n: int in directores.size():
+		var i := indices_huesos[n]
+		if i >= 0:
+			var movimiento := relativo * directores[n].global_transform * inversas[n]
+			esqueleto.set_bone_global_pose(i, movimiento * poses_reposo[n])
 
 func animar(delta: float, movimiento: Vector3, corre: bool, en_suelo: bool) -> void:
 	var rapidez := Vector2(movimiento.x, movimiento.z).length()
@@ -83,6 +105,7 @@ func animar(delta: float, movimiento: Vector3, corre: bool, en_suelo: bool) -> v
 		var alterno := balanceo if i == 0 else -balanceo
 		brazos[i].rotation.x = alterno * lerpf(0.31, 0.67, carrera)
 		codos[i].rotation.x = -0.13 - intensidad * lerpf(0.22, 0.92, carrera)
+	actualizar_esqueleto()
 
 # En apoyo, el pie retrocede a la velocidad del cuerpo y se queda en el mismo punto del mundo.
 func trayectoria(paso: float, contacto: float, longitud: float) -> Vector2:

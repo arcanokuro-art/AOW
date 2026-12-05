@@ -77,6 +77,10 @@ func probar() -> void:
 	await probar_teclado_y_apoyo(jugador)
 	await probar_carrera(inicio, jugador)
 	var avatar = jugador.avatar
+	comprobar(is_instance_valid(avatar.esqueleto) and avatar.indices_huesos.size() == 11,
+		"El avatar tiene los once huesos que usa la animación")
+	var indice_codo: int = avatar.esqueleto.find_bone("Rig_Codo_I")
+	comprobar(indice_codo >= 0, "El codo izquierdo está enlazado a la malla")
 	avatar.fase = 0.24
 	avatar.intensidad = 1.0
 	avatar.carrera = 0.0
@@ -87,7 +91,10 @@ func probar() -> void:
 	var suela_nueva: Vector3 = avatar.to_local(avatar.botas[0].global_position)
 	comprobar(absf(suela_nueva.z - suela_previa.z - 0.05 * 1.65) < 0.012, "El pie de apoyo compensa el desplazamiento del cuerpo")
 	comprobar(absf(suela_nueva.y) < 0.012, "La suela de apoyo queda a la altura del suelo")
+	var codo_previo: Transform3D = avatar.esqueleto.get_bone_global_pose(indice_codo)
 	avatar.animar(0.35, Vector3.FORWARD * 4.65, true, true)
+	comprobar(not codo_previo.is_equal_approx(avatar.esqueleto.get_bone_global_pose(indice_codo)),
+		"La pose del codo cambia al correr y deforma la manga")
 	comprobar(avatar.carrera > 0.9 and avatar.torso.rotation.x < -0.14, "Al correr cambia la postura")
 	jugador.position = Vector3(-1920, 400, -740)
 	piso.actualizar(jugador)
