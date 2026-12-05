@@ -50,29 +50,29 @@ pieza("Cuello",[
 ],"Torso",fisico="cuello")
 
 pieza("Chaqueta",[
- (.956,0,.126,.082,0,523,314,102,512,886,106),
+ (.956,0,.123,.078,0,523,314,102,512,886,106),
  (1.000,0,.134,.087,0,493,313,108,489,887,108),
- (1.041,0,.139,.091,0,466,313,112,461,888,114),
- (1.088,0,.128,.088,0,432,312,96,430,888,98),
- (1.155,0,.143,.095,0,384,310,103,379,888,106),
- (1.233,0,.167,.108,0,328,309,111,319,888,121),
- (1.305,0,.178,.113,-.001,272,316,128,268,889,132),
- (1.349,0,.180,.094,-.006,240,321,131,238,891,128),
+ (1.041,0,.133,.084,0,466,313,112,461,888,114),
+ (1.088,0,.129,.084,0,432,312,96,430,888,98),
+ (1.155,0,.144,.092,0,384,310,103,379,888,106),
+ (1.233,0,.169,.107,0,328,309,111,319,888,121),
+ (1.305,0,.180,.108,-.004,272,316,128,268,889,132),
+ (1.349,0,.183,.090,-.007,240,321,131,238,891,128),
  (1.378,0,.139,.081,-.007,233,322,97,232,891,99),
  (1.402,0,.086,.061,-.008,225,322,71,224,896,78),
-],"Torso")
+],"Torso",fisico="chaqueta")
 
 # Separate overlapping coat panels, open on the front and the back.
 for sg in [-1,1]:
     fil=[
-      (.643,0,.188,.118,0,772,318,126,775,889,131),
-      (.699,0,.183,.119,0,730,318,137,735,889,139),
-      (.765,0,.170,.115,0,681,316,129,678,889,133),
-      (.833,0,.155,.104,0,616,316,117,615,887,117),
-      (.909,0,.144,.099,0,551,315,110,550,887,111),
-      (.980,0,.137,.093,0,500,313,107,503,888,111)]
+      (.680,0,.192,.146,-.004,772,318,126,775,889,131),
+      (.711,0,.191,.145,-.005,730,318,137,735,889,139),
+      (.771,0,.177,.135,-.006,681,316,129,678,889,133),
+      (.841,0,.169,.125,-.005,616,316,117,615,887,117),
+      (.916,0,.148,.101,-.001,551,315,110,550,887,111),
+      (1.011,0,.141,.095,0,500,313,107,503,888,111)]
     pieza("Faldón "+str(sg),fil,"Torso",tile=3,
-          arco=(sg,.075,math.pi-.095),fisico="faldon")
+          arco=(sg,.235,math.pi-.145),fisico="faldon")
 
 for sg,nombre in [(-1,"I"),(1,"D")]:
     # Front view is opposed to the back view; paired reference columns are intentionally mirrored.
@@ -88,11 +88,13 @@ for sg,nombre in [(-1,"I"),(1,"D")]:
      (353,454,26,353,763,26),(307,447,28,307,775,28),(265,441,24,266,780,23),
      (238,435,15,236,781,15)])
     geo=[
-     (.742,.227,.010,.012,0),(.770,.226,.021,.017,.001),(.805,.222,.025,.020,.004),
-     (.857,.217,.024,.023,.003),(.892,.215,.027,.027,.001),(.953,.210,.032,.035,0),
+     (.787,.227,.017,.017,-.002),(.805,.220,.023,.021,-.001),(.825,.216,.025,.020,.004),
+     (.853,.215,.023,.021,.003),(.884,.212,.029,.026,.001),(.953,.210,.032,.035,0),
      (1.012,.203,.035,.037,0),(1.075,.196,.038,.038,0),(1.118,.192,.044,.042,0),
-     (1.182,.185,.045,.045,0),(1.244,.179,.053,.053,0),(1.309,.172,.056,.056,-.004),
-     (1.363,.162,.034,.043,-.008)]
+     (1.182,.188,.045,.043,0),(1.244,.177,.050,.049,-.002),(1.305,.172,.054,.052,-.004),
+     (1.348,.164,.044,.047,-.007),(1.365,.154,.034,.039,-.010),
+     (1.381,.144,.018,.025,-.009),(1.385,.139,.007,.012,-.006)]
+    src=src+[(237,314,5,234,891,5)]*3
     pieza("Manga y mano "+nombre,[(z,sg*x,rx,ry,y,*row) for (z,x,rx,ry,y),row in zip(geo,src)],
           "Brazo_"+nombre,fisico="brazo")
 
@@ -107,8 +109,8 @@ for sg,nombre in [(-1,"I"),(1,"D")]:
      (762,377,32,795,814,31)])
     geo=[
      (.142,.103,.034,.037,0),(.220,.101,.039,.043,0),(.282,.100,.044,.048,-.002),
-     (.368,.097,.050,.054,-.006),(.436,.095,.048,.049,.001),(.484,.094,.050,.049,.003),
-     (.547,.092,.057,.064,0),(.643,.090,.066,.075,0),(.758,.086,.071,.081,0),
+     (.368,.097,.048,.052,-.004),(.436,.095,.049,.050,.001),(.484,.094,.050,.049,.003),
+     (.554,.092,.058,.062,0),(.650,.090,.065,.071,0),(.758,.086,.071,.079,0),
      (.902,.080,.067,.081,-.007)]
     pieza("Pantalón "+nombre,[(z,sg*x,rx,ry,y,*row) for (z,x,rx,ry,y),row in zip(geo,src)],
           "Pierna_"+nombre,fisico="pierna")
@@ -124,7 +126,7 @@ for sg,nombre in [(-1,"I"),(1,"D")]:
      (.157,sg*.103,.042,.045,-.005,1109,xf+5,29,1096,xb,30),
      (.203,sg*.101,.048,.048,-.006,1077,xf+12,35,1075,xb,39),
      (.216,sg*.101,.046,.045,-.005,1063,xf+12,34,1062,xb,37),
-    ],"Bota_"+nombre)
+    ],"Bota_"+nombre,fisico="calzado")
 
 def smooth(a,b,v):
     t=max(0,min(1,(v-a)/(b-a)))
@@ -150,11 +152,35 @@ def coords(p,angulo,fila):
         labios=.003*math.exp(-((z-1.506)/.006)**2-(xf/.024)**2)
         frente=smooth(1.494,1.558,z)*.20
         y=cy+ry*(adelante**(1-frente))+(nariz+puente+labios+pomulo-orbita)*adelante
-    if p["fisico"]=="faldon":
-        f=1-smooth(.643,.980,z)
-        z+=f*(.050*abs(adelante)**2+.027*max(0,u))
+    tipo=p["fisico"]
+    if tipo=="faldon":
+        f=1-smooth(.680,1.010,z)
+        lado=p["arco"][0]
+        # Taper at the waist, outward bell at the hem, asymmetric front points.
+        pliegue=(.008*math.cos(angulo*5+.4)+.004*math.sin(angulo*9))*f
+        xf+=pliegue*math.sin(angulo)
+        y+=pliegue*adelante
+        z+=f*(.088*max(0,adelante)**2+.032*max(0,-adelante)**2+.014*abs(u)+.022*max(0,adelante)*(lado+1)*.5)
         if adelante>0:
-            y+=f*.023*adelante
+            y+=f*.028*adelante
+        else:
+            y+=f*.013*adelante
+    elif tipo in ("chaqueta","brazo","pierna","calzado"):
+        def onda(c,r,a):
+            return a*math.exp(-((z-c)/r)**2)
+        if tipo=="chaqueta":
+            f=onda(1.116,.045,.003)+onda(1.248,.077,.002)
+            pliegue=f*(math.sin(angulo*3+z*25)+.48*math.sin(angulo*7-z*28))
+        elif tipo=="brazo":
+            f=onda(1.086,.072,.0032)+onda(.898,.035,.0036)
+            pliegue=f*math.sin(angulo*2+z*112)*smooth(.842,.889,z)
+        elif tipo=="pierna":
+            f=onda(.482,.071,.0035)+onda(.248,.053,.0032)
+            pliegue=f*math.sin(angulo*2-z*108)
+        else:
+            pliegue=onda(.106,.032,.0032)*math.sin(angulo*2+z*95)
+        xf+=pliegue*u
+        y+=pliegue*adelante
     if p["fisico"]=="cabeza":
         xf*=1.025
         z-=.021
@@ -231,6 +257,38 @@ def atlas(concepto):
             back=map_coordinates(a[:,:,c],[y2,x2],order=1,mode="nearest")
             ag.append(front*mask[None,:]+back*(1-mask[None,:]))
         patch=np.stack(ag,axis=-1).astype(np.uint8)
+        if p["fisico"] in ("chaqueta","faldon","pierna","brazo","calzado"):
+            # Directional values brush in a few crease shadows; the silhouette,
+            # edging, straps and closures are separate modeled surfaces.
+            tipo=p["fisico"]
+            q=z[:,None]
+            coseno=nz[None,:]
+            sewing=np.sin(theta[None,:]*3.0+q*20)
+            if tipo in ("chaqueta","faldon"):
+                color=np.array([45,54,80],dtype=float)
+                if tipo=="faldon":color=np.array([40,48,73],dtype=float)
+                zona=np.exp(-((q-(1.100 if tipo=="chaqueta" else .765))/.100)**2)
+                factor=.99+.10*coseno+.095*zona*sewing
+            elif tipo=="pierna":
+                color=np.array([47,52,63],dtype=float)
+                zona=np.exp(-((q-.48)/.087)**2)+.65*np.exp(-((q-.25)/.064)**2)
+                onda=np.sin(theta[None,:]*2.6-q*104)
+                factor=.96+.16*coseno-.13*zona*np.maximum(0,onda)**4
+            elif tipo=="calzado":
+                color=np.array([108,76,58],dtype=float)
+                zona=np.exp(-((q-.105)/.051)**2)
+                factor=.90+.14*coseno-.17*zona*np.maximum(0,np.sin(theta[None,:]*2+q*95))**4
+                factor-=.33*np.exp(-((q-.012)/.021)**4)
+            else:
+                color=np.array([79,89,111],dtype=float)
+                zona=np.exp(-((q-1.086)/.070)**2)+.60*np.exp(-((q-.891)/.053)**2)
+                factor=.97+.10*coseno-.16*zona*np.maximum(0,np.sin(theta[None,:]*2+q*110))**4
+            patch=np.clip(color[None,None,:]*factor[:,:,None],0,255)
+            if tipo=="brazo":
+                transition=np.clip((q-.854)/.023,0,1)
+                warm=np.array([203,154,125],dtype=float)[None,None,:]*(.94+.09*coseno[:,:,None])
+                patch=patch*transition[:,:,None]+warm*(1-transition[:,:,None])
+            patch=patch.astype(np.uint8)
         if p["fisico"] in ("cabeza","cuello"):
             nt=np.clip((nz[None,:]+.25)/1.05,0,1)
             sp=np.clip((z[:,None]-1.475)/.100,0,1)
@@ -274,7 +332,14 @@ def atlas(concepto):
     out[784:816,976:1008]=[137,99,73]
     out[848:880,784:816]=[61,53,48]
     out[848:880,848:880]=[194,149,120]
-    out[848:880,912:944]=[50,49,54]
+    out[848:880,912:944]=[43,48,60]
+    out[912:944,784:816]=[168,125,93]
+    out[912:944,848:880]=[55,68,98]
+    out[912:944,912:944]=[132,92,65]
+    out[912:944,976:1008]=[188,151,97]
+    out[976:1008,784:816]=[206,184,147]
+    out[976:1008,848:880]=[36,47,73]
+    out[976:1008,912:944]=[55,62,76]
     Image.fromarray(out).save(ATLAS,optimize=True)
     print(ATLAS)
 
@@ -326,7 +391,7 @@ def armar():
             return [(n,(1-rod)*(1-bota)),("Rodilla_"+i,rod*(1-bota)),("Bota_"+i,bota)]
         if tipo=="faldon":
             s="D" if p["arco"][0]>0 else "I"
-            pierna=.57*(1-smooth(.655,.930,z))
+            pierna=1.0-smooth(.823,.977,z)
             return [(n,1-pierna),("Pierna_"+s,pierna)]
         return [(n,1.)]
 
@@ -502,13 +567,172 @@ def armar():
             (-.064,.052,1.413,.017,.012),(-.060,.050,1.425,.018,.013),
             (-.058,.047,1.437,.014,.011),(-.056,.039,1.447,.007,.006),
             (-.054,.033,1.450,.002,.002)],"Torso",red)
+    # Tailored vest and travel equipment are geometry, not motifs baked into the chest.
+    vest=next(q for q in PARTS if q["nombre"]=="Chaqueta")
+    cobre=(928,928); costura=(800,928); laton=(992,928); marfil=(800,992)
+    cuero=(992,800); cuero_oscuro=(800,864); navy=(864,928); sombra=(864,992)
+    gris=(928,992); piel=(864,864)
+    tc=[("Torso",1.)]
+
+    def punto(p,z,a,offset=.002):
+        ls=p["filas"]
+        z=max(ls[0][0], min(ls[-1][0],z))
+        f=next((f for f in zip(ls,ls[1:]) if f[0][0]<=z<=f[1][0]),(ls[-2],ls[-1]))
+        t=(z-f[0][0])/(f[1][0]-f[0][0])
+        fila=[lerp(k,l,t) for k,l in zip(*f)]
+        x,y,bz=coords(p,a,fila)
+        return (x+math.sin(a)*offset,y+math.cos(a)*offset,bz)
+
+    def enfrente(x,z,delta=.004):
+        ls=vest["filas"]
+        z=max(ls[0][0]+.00001,min(ls[-1][0]-.00001,z))
+        a,b=next((a,b) for a,b in zip(ls,ls[1:]) if a[0]<=z<=b[0])
+        rx=lerp(a[2],b[2],(z-a[0])/(b[0]-a[0]))
+        return punto(vest,z,math.asin(max(-.987,min(.987,x/rx))),delta)
+
+    def unicolor(col):
+        return (col[0]/SIZE,1-col[1]/SIZE)
+
+    def volumen_curvo(nodos,col,peso,normal=(0,1,0)):
+        rn=Vector(normal)
+        loops=[]
+        for i,(x,y,z,radio,prof) in enumerate(nodos):
+            V=Vector((x,y,z))
+            t=(Vector(nodos[min(i+1,len(nodos)-1)][:3])-Vector(nodos[max(0,i-1)][:3])).normalized()
+            u=t.cross(rn).normalized()
+            if u.length_squared<.04:
+                u=t.cross(Vector((1,0,0))).normalized()
+            vv=u.cross(t).normalized()
+            seg=8
+            loops.append([v(tuple(V+u*(radio*math.sin(j*math.tau/seg))+vv*(prof*math.cos(j*math.tau/seg))),
+                            unicolor(col),peso(i,z)) for j in range(seg)])
+        for a,b in zip(loops,loops[1:]):
+            for i in range(len(a)):
+                j=(i+1)%len(a)
+                faces.append((a[i],a[j],b[j],b[i]))
+        faces.append(tuple(reversed(loops[0]))); faces.append(tuple(loops[-1]))
+
+    def trazo3(pts,w,th,col,normal=(0,1,0),pesos_local=None):
+        if pesos_local is None:pesos_local=lambda i,z:tc
+        volumen_curvo([(*p,w,th) for p in pts],col,pesos_local,normal)
+
+    def parche(pts,col,lado=1):
+        # Folded lapel with subtle longitudinal volume, tailored to the torso.
+        n=len(pts)
+        centro=tuple(sum(p[k] for p in pts)/n for k in range(3))
+        centro=(centro[0],centro[1]+lado*.004,centro[2])
+        c=v(centro,unicolor(col),tc)
+        indices=[v(p,unicolor(col),tc) for p in pts]
+        for a,b in zip(indices,indices[1:]+indices[:1]):faces.append((c,a,b) if lado>0 else (c,b,a))
+
+    def banda(p,medio,ancho,espesor,col):
+        rr=[]
+        for z in [medio-ancho*.5,medio-ancho*.37,medio+ancho*.37,medio+ancho*.5]:
+            margen=espesor*.65 if abs(z-medio)>ancho*.43 else espesor
+            rr.append([v(punto(p,z,j*math.tau/32,margen),unicolor(col),weights(p,z)) for j in range(32)])
+        for a,b in zip(rr,rr[1:]):
+            for i in range(32):
+                j=(i+1)%32;faces.append((a[i],b[i],b[j],a[j]))
+
+    xx=[(-.138,1.353),(-.107,1.380),(-.051,1.313),(.030,1.283),(-.053,1.254),(-.127,1.223)]
+    solapa=[enfrente(x,z,.008) for x,z in xx]
+    parche(solapa,navy)
+    trazo3(solapa[1:],.0041,.0028,marfil)
+    xx=[(.143,1.350),(.108,1.373),(.050,1.311),(-.024,1.265),(.037,1.233),(.119,1.258)]
+    parche([enfrente(x,z,.006) for x,z in xx],sombra)
+    trazo3([enfrente(x,z,.009) for x,z in xx[1:5]],.0038,.0025,marfil)
+    trazo3([enfrente(x,z,.006) for x,z in [(-.025,1.266),(-.019,1.217),(-.002,1.169),
+                     (.013,1.106),(.016,1.060)]],.0036,.0028,marfil)
+    for z in [1.193,1.126]:
+        x,y,_=enfrente(.017,z,.011)
+        accent([(x,y,z-.006,.002,.002),(x,y,z-.004,.006,.003),
+                (x,y,z+.004,.006,.003),(x,y,z+.006,.001,.001)],"Torso",laton)
+    # Armhole seams and collar carry across the back.
+    for sg in (-1,1):
+        trazo3([punto(vest,z,sg*a,.004) for z,a in [(1.240,.86),(1.278,1.04),(1.319,1.20),
+            (1.350,1.44),(1.343,1.70),(1.318,1.94),(1.275,2.18),(1.239,2.25)]],.0033,.0029,marfil,
+            (sg,.2,0))
+    trazo3([punto(vest,z,a,.0045) for z,a in [(1.250,2.05),(1.237,2.37),(1.234,2.70),
+              (1.225,3.14),(1.237,3.60),(1.250,4.21)]],.0038,.0027,marfil,(0,-1,0))
+    # Diagonal flat strap and its loop; sculpted all the way to the bag.
+    frente=[enfrente(x,z,.010) for x,z in [(.107,1.346),(.081,1.302),(.035,1.251),
+             (-.019,1.193),(-.072,1.138),(-.116,1.087),(-.124,1.053)]]
+    trazo3(frente,.013,.004,cobre)
+    trazo3([punto(vest,z,a,.012) for z,a in [(1.380,1.13),(1.345,1.98),
+            (1.300,2.48),(1.233,2.76),(1.165,3.04),(1.108,3.34),(1.047,3.59)]],
+            .012,.0038,cobre,(0,-1,0))
+    # Main belt and a small rectangular metal clasp.
+    banda(vest,1.042,.053,.010,cuero_oscuro)
+    cx,cy,cz=enfrente(.014,1.044,.020)
+    marco=[(cx-.023,cy,cz-.010),(cx-.023,cy+.001,cz+.012),(cx+.021,cy+.001,cz+.012),
+           (cx+.021,cy,cz-.010),(cx-.023,cy,cz-.010)]
+    trazo3(marco,.0035,.0027,laton)
+    trazo3([(cx-.015,cy+.004,cz),(cx+.018,cy+.004,cz)],.0022,.0021,laton)
+    # Trim weighted to each coat panel so the hem separates naturally while running.
+    for p in [q for q in PARTS if q["fisico"]=="faldon"]:
+        sg,ini,fin=p["arco"]
+        hem=[(p["filas"][0][0],sg*lerp(ini,fin,k/17)) for k in range(18)]
+        for chain in [hem,[(z,sg*ini) for z in [.680,.720,.755,.791,.828,.874,.930,.994]],
+                          [(z,sg*fin) for z in [.680,.732,.794,.854,.915,.977]]]:
+            trazo3([punto(p,z,a,.0038) for z,a in chain],.0044,.0027,marfil,
+                   (sg,.4,0),lambda i,z,p=p,chain=chain:weights(p,chain[i][0]))
+    # Hands are shaped as palms and separate bent fingers; keep the original wrist bones.
+    for sg,i in [(-1,"I"),(1,"D")]:
+        brazo=next(p for p in PARTS if p["hueso"]=="Brazo_"+i)
+        banda(brazo,.876,.021,.006,gris)
+        for j in range(4):
+            x=sg*(.218+(.012-j*.010))
+            largo=[.029,.037,.035,.027][j]
+            volumen_curvo([(x,-.004,.796,.0067,.008),(x,-.007,.784,.0061,.0072),
+               (x,-.003,.795-largo,.0055,.006),(x-sg*.002,.009,.794-largo,.0038,.0042)],
+               piel,lambda k,z,i=i:[("Codo_"+i,1.)],(0,1,0))
+        volumen_curvo([(sg*.201,.005,.823,.008,.009),(sg*.192,.014,.805,.008,.008),
+                  (sg*.188,.012,.792,.005,.006),(sg*.190,.006,.787,.0035,.005)],
+                  piel,lambda k,z,i=i:[("Codo_"+i,1.)],(0,1,0))
+        # Structured cuff, toe seam and raised rim on each boot.
+        bota=next(p for p in PARTS if p["hueso"]=="Bota_"+i)
+        banda(bota,.197,.025,.006,cuero)
+        banda(bota,.022,.013,.0038,cuero_oscuro)
+        for ang in (-.76,.76):
+            chain=[(.059,ang),(.078,ang*1.16),(.108,ang*1.08),(.143,ang*1.02),(.184,ang*.98)]
+            trazo3([punto(bota,z,a,.002) for z,a in chain],.00225,.0017,cuero_oscuro,
+                   (0,1,0),lambda k,z,i=i:[("Bota_"+i,1.)])
+        for z in (.068,.083,.098):
+            trazo3([punto(bota,z,a,.0033) for a in [-.41,-.16,.12,.39]],.0022,.00175,costura,
+                   (0,1,0),lambda k,z,i=i:[("Bota_"+i,1.)])
+        pierna=next(p for p in PARTS if p["hueso"]=="Pierna_"+i)
+        trace=[(.231,sg*1.38),(.303,sg*1.49),(.400,sg*1.52),(.475,sg*1.51),
+               (.562,sg*1.42),(.656,sg*1.32),(.753,sg*1.35),(.834,sg*1.43)]
+        trazo3([punto(pierna,z,a,.0024) for z,a in trace],.0017,.0013,gris,
+               (sg,.1,0),lambda n,z,p=pierna:weights(p,z))
+    # Compact travel pouch, separate leather flap and two stitched edges.
+    accent([(-.096,-.117,.917,.022,.014),(-.098,-.127,.934,.044,.025),(-.098,-.134,.978,.052,.032),
+            (-.096,-.132,1.042,.047,.028),(-.094,-.125,1.055,.032,.016)],"Torso",cuero)
+    accent([(-.097,-.155,.981,.040,.011),(-.098,-.157,.994,.050,.016),
+            (-.098,-.148,1.037,.047,.017),(-.096,-.137,1.053,.035,.010)],"Torso",cobre)
+    trazo3([(-.140,-.160,1.022),(-.136,-.169,.994),(-.119,-.170,.983),
+              (-.081,-.171,.981),(-.059,-.162,.997),(-.058,-.153,1.024)],.0027,.0019,
+           cuero_oscuro,(0,-1,0))
+    trazo3([(-.097,-.174,1.032),(-.097,-.177,1.010),(-.096,-.174,.983)],.007,.003,
+           cuero_oscuro,(0,-1,0))
+    trazo3([(-.105,-.180,.999),(-.105,-.180,1.012),(-.089,-.180,1.012),
+             (-.089,-.180,.999),(-.105,-.180,.999)],.002,.0016,laton,(0,-1,0))
+    # The physical drape fills the gap between collar and lapels, with a clean scalloped hem.
+    borde=[(-.102,1.338),(-.072,1.387),(-.033,1.401),(.025,1.399),
+           (.088,1.378),(.113,1.344),(.089,1.306),(.043,1.284),(-.007,1.291),(-.062,1.312)]
+    drape=[enfrente(x,z,.018) for x,z in borde]
+    parche(drape,red)
+    trazo3([enfrente(x,z,.023) for x,z in [(-.084,1.364),(-.053,1.346),(-.017,1.332),
+                   (.035,1.331),(.081,1.348)]],.0088,.0037,shadow)
+    trazo3([enfrente(x,z,.020) for x,z in [(-.079,1.322),(-.043,1.306),(-.008,1.294),
+                   (.041,1.289),(.085,1.306),(.108,1.340)]],.0036,.0025,shadow)
+
     # Scarf stays physically on the shoulder even when the player changes direction.
     accent([(.243,-.185,1.133,.002,.002),(.226,-.185,1.190,.020,.009),(.185,-.158,1.263,.033,.011),
             (.131,-.101,1.325,.030,.012),(.095,-.068,1.371,.022,.017),(.070,-.038,1.390,.007,.011)],"Torso",red)
     accent([(.203,-.206,1.103,.002,.002),(.175,-.186,1.175,.017,.008),(.145,-.154,1.247,.025,.009),
             (.116,-.107,1.320,.021,.009),(.092,-.064,1.372,.017,.014)],"Torso",shadow)
-    accent([(-.091,-.120,.930,.031,.019),(-.087,-.131,.957,.057,.036),(-.085,-.135,1.019,.059,.036),
-            (-.082,-.130,1.066,.046,.027),(-.080,-.114,1.075,.031,.019)],"Torso",bag)
+
 
     data=bpy.data.meshes.new("Malla del aventurero")
     data.from_pydata(vertices,[],faces);data.update()

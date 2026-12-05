@@ -17,6 +17,10 @@ python3 arte/crear_explorador.py --atlas /ruta/AOW-Aventurero-Concepto-Anime.png
 blender -b --python-exit-code 1 -P arte/crear_explorador.py
 ```
 
+Las solapas, el ribete de los faldones, la correa y su bolso, los dedos,
+las suelas y los cierres de las botas son geometría. El faldón y los
+ribetes comparten los pesos de las piernas para conservar su forma al correr.
+
 El modelado del rostro, la piel y los mechones utiliza superficies separadas
 con una textura común. El sombreado cel se ajusta por superficie y el
 contorno se añade únicamente al cabello, sin tocar el rig ni el mundo.
