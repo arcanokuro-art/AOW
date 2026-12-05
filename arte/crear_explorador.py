@@ -14,7 +14,7 @@ ATLAS=ROOT/"explorador_atlas.png"
 SIZE=1024
 TILE=256
 PAD=3
-N=32
+N=36
 PARTS=[]
 
 def pieza(nombre, filas, hueso, tile=None, arco=None, fisico=None):
@@ -23,27 +23,31 @@ def pieza(nombre, filas, hueso, tile=None, arco=None, fisico=None):
 
 # Row: height, mesh center X, mesh width radius, depth radius, mesh center Y;
 # front illustration vertical/center/radius; rear illustration vertical/center/radius.
+# The head has continuous silhouette and a separate cranium/hair.
 pieza("Cabeza",[
- (1.471,.000,.008,.014,.023,153,319,8,159,898,12),
- (1.486,.000,.030,.036,.021,145,321,28,149,897,39),
- (1.506,.000,.051,.052,.015,130,321,45,134,898,53),
- (1.534,.000,.067,.062,.007,111,320,57,115,895,62),
- (1.563,.000,.071,.069,-.002,92,319,59,95,895,61),
- (1.597,.000,.086,.074,-.009,70,321,68,70,893,70),
- (1.633,.000,.086,.071,-.013,47,323,65,47,895,64),
- (1.657,.000,.073,.064,-.016,37,322,56,40,898,58),
- (1.680,.000,.043,.043,-.018,30,321,37,33,900,42),
- (1.694,.000,.019,.023,-.021,25,320,15,29,899,17),
- (1.701,.000,.003,.008,-.021,27,319,5,29,899,7),
-],"Torso")
+ (1.478,.000,.011,.016,.030,153,321,9,0,0,0),
+ (1.489,.000,.031,.033,.023,149,321,21,0,0,0),
+ (1.503,.000,.043,.042,.018,143,321,32,0,0,0),
+ (1.519,.000,.053,.050,.013,132,321,39,0,0,0),
+ (1.536,.000,.058,.056,.009,122,321,43,0,0,0),
+ (1.553,.000,.062,.063,.007,112,321,46,0,0,0),
+ (1.570,.000,.066,.065,.001,102,321,48,0,0,0),
+ (1.591,.000,.069,.066,-.004,90,321,52,0,0,0),
+ (1.614,.000,.071,.068,-.007,78,321,50,0,0,0),
+ (1.640,.000,.068,.065,-.009,65,321,44,0,0,0),
+ (1.661,.000,.055,.054,-.011,63,321,37,0,0,0),
+ (1.672,.000,.030,.039,-.012,64,321,27,0,0,0),
+ (1.681,.000,.007,.009,-.012,65,321,7,0,0,0),
+],"Torso",fisico="cabeza")
 
-pieza("Gola",[
- (1.386,0,.093,.062,-.003,238,320,87,236,899,87),
- (1.407,0,.085,.062,0,225,322,78,219,899,73),
- (1.429,0,.069,.053,.003,202,322,60,198,897,61),
- (1.450,0,.050,.043,.006,175,322,33,177,897,50),
- (1.479,0,.036,.038,.011,155,322,17,160,897,32),
-],"Torso")
+pieza("Cuello",[
+ (1.373,0,.059,.048,-.005,0,0,0,0,0,0),
+ (1.401,0,.049,.046,-.002,0,0,0,0,0,0),
+ (1.434,0,.043,.044,.000,0,0,0,0,0,0),
+ (1.459,0,.042,.041,.004,0,0,0,0,0,0),
+ (1.480,0,.043,.041,.005,0,0,0,0,0,0),
+ (1.493,0,.046,.046,.001,0,0,0,0,0,0),
+],"Torso",fisico="cuello")
 
 pieza("Chaqueta",[
  (.956,0,.126,.082,0,523,314,102,512,886,106),
@@ -136,19 +140,61 @@ def coords(p,angulo,fila):
     y=cy+ry*adelante
     if p["nombre"]=="Cabeza" and adelante>0:
         # Subtle real nose and cheek bridge. The line art supplies the facial detail.
-        y+=.012*math.exp(-((z-1.521)/.017)**2-((xf-.002)/.015)**2)*adelante
+        nariz=.014*math.exp(-((z-1.535)/.017)**2-((xf-.002)/.014)**2)
+        puente=.005*math.exp(-((z-1.556)/.025)**2-(xf/.014)**2)
+        labios=.003*math.exp(-((z-1.507)/.007)**2-(xf/.020)**2)
+        y+=(nariz+puente+labios)*adelante
     if p["fisico"]=="faldon":
         f=1-smooth(.643,.980,z)
         z+=f*(.050*abs(adelante)**2+.027*max(0,u))
         if adelante>0:
             y+=f*.023*adelante
+    if p["fisico"]=="cabeza":
+        xf*=1.06
+        z-=.021
     return xf,y,z
 
 def atlas(concepto):
     import numpy as np
     from scipy.ndimage import distance_transform_edt, map_coordinates, binary_dilation
     from PIL import Image
+    from PIL import ImageDraw
     a=np.asarray(Image.open(concepto).convert("RGB").resize((1220,1289)),dtype=np.float32)
+    S=5
+    detail=Image.new("RGBA",(160*S,118*S))
+    plant=ImageDraw.Draw(detail)
+    def point(x,y):return ((x-240)*S,(y-52)*S)
+    def pol(points,color):plant.polygon([point(x,y) for x,y in points],fill=color)
+    def disk(x,y,rx,ry,color):plant.ellipse([point(x-rx,y-ry),point(x+rx,y+ry)],fill=color)
+    def curve(points,color,w):
+        all_pts=[]
+        for a0,b0,c0,d0 in points:
+            for i in range(13):
+                t=i/12
+                all_pts.append(point(*[(1-t)**3*a0[k]+3*(1-t)**2*t*b0[k]
+                      +3*(1-t)*t*t*c0[k]+t**3*d0[k] for k in (0,1)]))
+        plant.line(all_pts,fill=color,width=max(1,round(w*S)),joint="curve")
+    # Deliberately adult almond-shaped eyes with tapered upper lashes.
+    for sign in (-1,1):
+        def mx(*pairs):return [(321+sign*x,105+(y-105)*.83) for x,y in pairs]
+        pol(mx((8,105),(12,102),(17,99),(25,98),(31,99),(37,101),(42,103),
+               (39,108),(32,111),(25,112),(18,111),(12,109)),"#e8ddd5")
+        pol(mx((10,104),(16,101),(23,99),(31,99),(38,102),(40,104),(29,103),(19,104)),"#b5a9ab")
+        cx=321+sign*24.5
+        disk(cx,105.1,7.1,5.6,"#273946")
+        disk(cx,106.8,6.1,3.6,"#518395")
+        disk(cx,108.0,4.8,2.6,"#6899a1")
+        disk(cx-sign*.4,104.5,3.3,4.2,"#192734")
+        disk(cx-sign*2.3,102.8,1.8,1.5,"#e7eef0")
+        pol(mx((8,105),(12,101),(17,99),(25,97.5),(31,98),(37,99.5),(42,101),
+               (44,99.5),(43,103),(39,104),(32,102),(24,101),(17,102),(12,104)), "#33313a")
+        curve([mx((13,109),(21,112),(30,113),(37,109))],"#86605c",1.05)
+        pol(mx((7,94),(11,91.5),(18,90),(28,87),(37,87),(40,89),
+               (32,89.7),(25,90.5),(16,94),(10,96)),"#362d34")
+    curve([((320,128),(321,130),(321,131),(323.6,131.4))],"#9a655c",1.6)
+    curve([((311,142.6),(318,142.1),(325,142.5),(331,143.0))],"#78504d",1.35)
+    curve([((317.5,146.7),(320,146.9),(324,147.2),(326,146.6))],"#b57e70",1.25)
+    detail=np.asarray(detail,dtype=np.float32)
     r,g,b=np.moveaxis(a,-1,0)
     fondo=(b-r>11)&(g-r>6)&(b>137)&(r>98)
     fondo=binary_dilation(fondo,iterations=3)
@@ -179,7 +225,33 @@ def atlas(concepto):
             back=map_coordinates(a[:,:,c],[y2,x2],order=1,mode="nearest")
             ag.append(front*mask[None,:]+back*(1-mask[None,:]))
         patch=np.stack(ag,axis=-1).astype(np.uint8)
+        if p["fisico"] in ("cabeza","cuello"):
+            nt=np.clip((nz[None,:]+.25)/1.05,0,1)
+            sp=np.clip((z[:,None]-1.475)/.100,0,1)
+            bronce=np.array([176,123,102])[None,None,:]
+            claro=np.array([233,181,148])[None,None,:]
+            variacion=.37+.49*nt*nt+.14*sp
+            skin=bronce+(claro-bronce)*variacion[:,:,None]
+            if p["fisico"]=="cabeza":
+                us=(x1-240)*S
+                vs=(y1-52)*S
+                dibujo=np.stack([map_coordinates(detail[:,:,c],[vs,us],order=1,mode="constant",cval=0)
+                                 for c in range(4)],axis=-1)
+                blend=np.clip((nz[None,:]-.36)/.44,0,1)
+                strength=blend*dibujo[:,:,3]/255
+                patch=(skin*(1-strength[:,:,None])+dibujo[:,:,:3]*strength[:,:,None]).astype(np.uint8)
+            else:
+                patch=skin.astype(np.uint8)
         ty,tx=divmod(t,4);out[ty*TILE:(ty+1)*TILE,tx*TILE:(tx+1)*TILE]=patch
+    # Hair: broad, tapered highlight bands and deeper sides, independently of the skin UV.
+    q=np.linspace(0,1,TILE)[None,:]
+    yq=np.linspace(0,1,TILE)[:,None]
+    co=(1+np.cos(q*math.tau))/2
+    brillo=.17+.31*co+.19*np.exp(-((yq-.38)/.13)**2)*co
+    cabello=np.array([29,29,37])[None,None,:]+np.array([38,38,42])[None,None,:]*brillo[:,:,None]
+    out[512:768,768:1024]=cabello.astype(np.uint8)
+    pliegue=.62+.29*np.sin(yq*math.pi*3.6+q*math.tau*.4)**2+.09*np.cos(q*math.tau)
+    out[256:512,0:256]=(np.array([154,64,58])[None,None,:]*pliegue[:,:,None]).astype(np.uint8)
     # Scraps are also used for accents modelled outside the projection.
     out[784:816,784:816]=[39,39,45]
     out[784:816,848:880]=[158,68,61]
@@ -255,6 +327,19 @@ def armar():
             signo,ini,fin=p["arco"];a0=signo*ini;a1=signo*fin; num=22
         else:
             a0=-math.pi*.5;a1=math.pi*1.5;num=N;signo=1
+        if p["fisico"] in ("cabeza","cuello"):
+            nuevas=[]
+            for k,(b,c) in enumerate(zip(L,L[1:])):
+                a=L[max(k-1,0)]; d=L[min(k+2,len(L)-1)]
+                for n in range(3):
+                    t=n/3
+                    q=[.5*(2*vb+(-va+vc)*t+(2*va-5*vb+4*vc-vd)*t*t
+                             +(-va+3*vb-3*vc+vd)*t*t*t)
+                       for va,vb,vc,vd in zip(a,b,c,d)]
+                    q[0]=lerp(b[0],c[0],t)
+                    nuevas.append(q)
+            L=nuevas+[L[-1]]
+            num=52
         for f in L:
             ring=[]
             for j in range(num+1):
@@ -291,15 +376,97 @@ def armar():
     h=(800,800); red=(864,800); shadow=(928,800); bag=(992,800)
     accent([(0,-.008,.764,.075,.061),(0,-.007,.828,.139,.075),(0,-.003,.919,.137,.081),
             (0,-.002,.974,.123,.078)],"Torso",(928,864))
-    # Broken, combed silhouette, actual volume from a side view.
-    for rs in [
-      [(-.103,-.015,1.607,.002,.003),(-.092,-.015,1.624,.010,.015),(-.081,-.017,1.644,.014,.025),(-.063,-.020,1.661,.013,.024),(-.039,-.023,1.675,.008,.014)],
-      [(-.096,-.024,1.561,.002,.003),(-.088,-.019,1.577,.009,.015),(-.078,-.017,1.593,.012,.022),(-.069,-.019,1.613,.011,.021)],
-      [(.100,-.022,1.576,.002,.003),(.089,-.018,1.588,.009,.016),(.078,-.018,1.603,.012,.025),(.068,-.019,1.626,.013,.028)],
-      [(.104,-.038,1.627,.002,.003),(.088,-.027,1.639,.009,.017),(.078,-.020,1.653,.014,.022),(.060,-.020,1.669,.013,.024)],
-      [(-.072,-.086,1.534,.003,.004),(-.051,-.078,1.556,.021,.024),(-.032,-.074,1.594,.034,.021)],
-      [(.071,-.080,1.532,.004,.003),(.050,-.076,1.558,.025,.024),(.026,-.076,1.599,.033,.021)],
-    ]:accent(rs,"Torso",h)
+    def lock(claves, normal, variante=0):
+        """Sección ovalada y curva tangente. La punta termina en el silueteado."""
+        vnormal=Vector(normal)
+        rr=[]
+        for k,(b,c) in enumerate(zip(claves,claves[1:])):
+            a=claves[max(0,k-1)]; d=claves[min(len(claves)-1,k+2)]
+            for n in range(4):
+                f=n/4
+                rr.append(tuple(.5*(2*vb+(-va+vc)*f+(2*va-5*vb+4*vc-vd)*f*f
+                    +(-va+3*vb-3*vc+vd)*f*f*f) for va,vb,vc,vd in zip(a,b,c,d)))
+        rr.append(claves[-1])
+        section=[]
+        for i,(x,y,z,w,d) in enumerate(rr):
+            tang=(Vector(rr[min(i+1,len(rr)-1)][:3])-Vector(rr[max(i-1,0)][:3])).normalized()
+            lat=tang.cross(vnormal).normalized(); nor=lat.cross(tang).normalized()
+            st=[]
+            for j in range(13):
+                a=j*math.tau/12
+                p=Vector((x*1.02,y,z-.021))+lat*(math.sin(a)*max(.0007,w))+nor*(math.cos(a)*max(.0007,d))
+                uv_=( (768+5+j*245/12)/SIZE,1-(512+6+i*239/(len(rr)-1) + variante)/SIZE )
+                st.append(v(tuple(p),uv_,[("Torso",1.)]))
+            section.append(st)
+        for a,b in zip(section,section[1:]):
+            for j in range(12):faces.append((a[j],a[j+1],b[j+1],b[j]))
+        faces.append(tuple(reversed(section[0][:-1])));faces.append(tuple(section[-1][:-1]))
+
+    # Closed cranial volume sits under overlapping ribbons of hair.
+    cap=[]
+    for k in range(14):
+        t=k/14
+        f=math.cos(t*math.pi/2)
+        ar=math.sin(t*math.pi/2)
+        ring=[]
+        for j in range(49):
+            a=j*math.tau/48
+            ca=math.cos(a);sa=math.sin(a)
+            linea=1.541 + .078*max(0,ca)**.75 + .010*sa*max(0,ca) + .005*math.sin(5*a)
+            x=(.101-.002*(1-t)**5)*sa*f-.005*t
+            y=-.009+(.088-.002*(1-t)**6)*ca*f
+            z=linea+(1.693-linea)*ar-.021
+            ring.append(v((x,y,z),((786+(j/48)*203)/SIZE,1-(531+t*167)/SIZE),[("Torso",1.)]))
+        cap.append(ring)
+    cima=v((-.006,-.009,1.672),(.85,.37),[("Torso",1.)])
+    for a,b in zip(cap,cap[1:]):
+        for j in range(48):faces.append((a[j],a[j+1],b[j+1],b[j]))
+    for j in range(48):faces.append((cap[-1][j],cap[-1][j+1],cima))
+    for rs, normal in [
+        ([(.034,.008,1.692,.014,.008),(.018,.043,1.687,.029,.012),(-.011,.071,1.652,.024,.011),(-.026,.075,1.608,.013,.009),(-.011,.075,1.574,.001,.001)],(0,1,0)),
+        ([(.010,.008,1.693,.011,.009),(-.021,.040,1.681,.027,.010),(-.056,.065,1.645,.026,.010),(-.077,.051,1.615,.018,.009),(-.074,.048,1.590,.001,.001)],(0,1,0)),
+        ([(-.009,-.011,1.695,.014,.010),(-.050,.012,1.674,.025,.010),(-.078,.035,1.642,.029,.012),(-.092,.029,1.613,.018,.010),(-.099,.010,1.600,.001,.001)],(-.6,.8,0)),
+        ([(.038,-.003,1.690,.014,.012),(.057,.037,1.666,.025,.011),(.072,.051,1.630,.023,.013),(.073,.050,1.601,.011,.009),(.053,.058,1.569,.001,.001)],(.4,1,0)),
+        ([(.050,-.030,1.674,.017,.011),(.083,.001,1.650,.021,.013),(.092,.017,1.612,.019,.012),(.093,.025,1.574,.011,.010),(.074,.042,1.551,.001,.001)],(.7,.5,0)),
+        ([(-.049,-.044,1.674,.018,.010),(-.084,-.010,1.642,.021,.014),(-.096,.009,1.596,.023,.014),(-.087,.018,1.562,.016,.009),(-.064,.040,1.544,.001,.001)],(-1,.45,0)),
+        ([(.032,-.050,1.678,.017,.010),(.066,-.071,1.645,.028,.014),(.079,-.070,1.595,.021,.012),(.095,-.076,1.574,.001,.001)],(.65,-.8,0)),
+        ([(-.018,-.031,1.686,.019,.009),(-.046,-.064,1.660,.029,.014),(-.073,-.074,1.614,.029,.013),(-.087,-.076,1.580,.001,.001)],(-.6,-.9,0)),
+        ([(.018,-.027,1.690,.017,.011),(.022,-.065,1.660,.027,.013),(.012,-.084,1.616,.028,.013),(.020,-.086,1.576,.020,.008),(.008,-.069,1.549,.001,.001)],(0,-1,0)),
+        ([(-.014,-.058,1.666,.015,.011),(-.027,-.077,1.624,.027,.011),(-.042,-.072,1.582,.018,.009),(-.057,-.061,1.543,.001,.001)],(-.45,-1,0)),
+        ([(.057,-.043,1.660,.014,.010),(.074,-.065,1.621,.022,.011),(.072,-.061,1.576,.017,.009),(.065,-.046,1.540,.001,.001)],(.65,-1,0)),
+        ([(.014,-.016,1.682,.013,.009),(.003,-.007,1.696,.010,.008),(-.023,.000,1.708,.007,.006),(-.038,-.016,1.704,.001,.001)],(0,1,.2)),
+        ([(.053,-.033,1.645,.015,.010),(.085,-.039,1.618,.016,.011),(.098,-.044,1.588,.013,.009),(.107,-.037,1.572,.001,.001)],(1,-.35,0)),
+        ([(-.054,-.031,1.644,.017,.011),(-.081,-.039,1.613,.018,.010),(-.098,-.033,1.586,.011,.009),(-.104,-.018,1.568,.001,.001)],(-1,-.35,0)),
+        ([(.019,-.061,1.615,.017,.011),(.022,-.084,1.574,.027,.012),(.034,-.084,1.539,.019,.011),(.050,-.065,1.512,.001,.001)],(0,-1,0)),
+        ([(-.013,-.061,1.604,.016,.010),(-.031,-.081,1.570,.023,.012),(-.049,-.078,1.534,.017,.011),(-.064,-.059,1.514,.001,.001)],(-.4,-1,0)),
+        ([(.068,-.047,1.615,.015,.010),(.081,-.061,1.565,.017,.011),(.076,-.061,1.531,.010,.009),(.074,-.046,1.514,.001,.001)],(.8,-1,0)),
+
+    ]:
+        lock(rs,normal)
+    # Ears are volumes, not part of the facial projection.
+    for side in (-1,1):
+        accent([(side*.065,.007,1.511,.007,.007),(side*.071,.007,1.520,.010,.012),
+                (side*.072,.005,1.534,.010,.015),(side*.070,.001,1.545,.008,.011),
+                (side*.067,-.002,1.553,.004,.003)],"Torso",(864,864))
+    # Folded scarf around the lower neck. Its top edge leaves the jaw free.
+    anillos=[]
+    for k,(z,rx,ry) in enumerate([(1.372,.073,.057),(1.383,.081,.066),(1.395,.079,.067),
+              (1.402,.072,.060),(1.409,.076,.064),(1.424,.068,.059),(1.433,.060,.054),
+              (1.442,.062,.054),(1.451,.056,.049),(1.454,.051,.047)]):
+        rv=[]
+        for j in range(41):
+            an=j*math.tau/40
+            delta_z=.006*math.cos(an)+.008*math.sin(an)+.003*math.sin(3*an+k*.23)
+            x=rx*math.sin(an)-.002
+            y=.001+ry*math.cos(an)
+            rv.append(v((x,y,z+delta_z),((5+j*245/40)/SIZE,1-(264+k*235/9)/SIZE),
+                        [("Torso",1.)]))
+        anillos.append(rv)
+    for u,w in zip(anillos,anillos[1:]):
+        for j in range(40):faces.append((u[j],w[j],w[j+1],u[j+1]))
+    # The knot interrupts the ring's otherwise uniform outline.
+    accent([(-.078,.039,1.401,.004,.006),(-.067,.050,1.409,.022,.017),
+            (-.061,.051,1.429,.020,.018),(-.058,.040,1.447,.008,.006)],"Torso",red)
     # Scarf stays physically on the shoulder even when the player changes direction.
     accent([(.243,-.185,1.133,.002,.002),(.226,-.185,1.190,.020,.009),(.185,-.158,1.263,.033,.011),
             (.131,-.101,1.325,.030,.012),(.095,-.068,1.371,.022,.017),(.070,-.038,1.390,.007,.011)],"Torso",red)
