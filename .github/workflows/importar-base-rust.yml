@@ -1,0 +1,36 @@
+name: Importar base Rust de AOW
+
+on:
+  push:
+    branches: [aow/veloren-parche]
+    paths: [.github/workflows/importar-base-rust.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar la base fijada de Veloren con el parche de AOW
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          patch="$PWD/AOW-Base-Rust.patch"
+          git init "$RUNNER_TEMP/aow-rust"
+          cd "$RUNNER_TEMP/aow-rust"
+          git fetch --depth=1 https://github.com/veloren/veloren.git ac89d5e7581854f3940a9ae8ff0fee6538b1edcf
+          git switch --detach FETCH_HEAD
+          git apply --check "$patch"
+          git apply "$patch"
+          # Excluye la automatización upstream, que pertenece al repositorio de Veloren.
+          git rm -r -- .github/workflows
+          git add -u
+          tree=$(git write-tree)
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m 'Importa la base Rust de Ascension of Worlds' -m 'Veloren upstream: ac89d5e7581854f3940a9ae8ff0fee6538b1edcf')
+          gh auth setup-git
+          git push --force-with-lease=refs/heads/aow/veloren-base: "https://github.com/$GITHUB_REPOSITORY.git" "$commit:refs/heads/aow/veloren-base"
